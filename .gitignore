@@ -1,0 +1,29 @@
+.DS_Store
+
+# football-frontend
+/football-frontend/**/logs
+/football-frontend/**/*.log
+/football-frontend/**/npm-debug.log*
+/football-frontend/**/yarn-debug.log*
+/football-frontend/**/yarn-error.log*
+/football-frontend/**/pnpm-debug.log*
+/football-frontend/**/lerna-debug.log*
+/football-frontend/**/node_modules
+/football-frontend/**/dist
+/football-frontend/**/dist-ssr
+/football-frontend/**/*.local
+/football-frontend/.vscode/*
+!/football-frontend/.vscode/extensions.json
+/football-frontend/**/.idea
+/football-frontend/**/*.suo
+/football-frontend/**/*.ntvs*
+/football-frontend/**/*.njsproj
+/football-frontend/**/*.sln
+/football-frontend/**/*.sw?
+
+# worker-data-collector
+/worker-data-collector/**/node_modules
+/worker-data-collector/**/.env
+/worker-data-collector/**/.wrangler
+/worker-data-collector/**/dist
+/worker-data-collector/**/*.log

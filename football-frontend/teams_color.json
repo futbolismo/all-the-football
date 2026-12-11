@@ -1,0 +1,1156 @@
+{
+  "premier_league": {
+    "league_name": "Premier League",
+    "league_color": "#38003C",
+    "teams": {
+      "arsenal": {
+        "name": "Arsenal",
+        "primary": "#EF0107",
+        "secondary": "#063672"
+      },
+      "aston_villa": {
+        "name": "Aston Villa",
+        "primary": "#670E36",
+        "secondary": "#95BFE5"
+      },
+      "bournemouth": {
+        "name": "AFC Bournemouth",
+        "primary": "#DA291C",
+        "secondary": "#1E1E1E"
+      },
+      "brentford": {
+        "name": "Brentford",
+        "primary": "#E30613",
+        "secondary": "#FBB800"
+      },
+      "brighton": {
+        "name": "Brighton & Hove Albion",
+        "primary": "#0057B8",
+        "secondary": "#FFCD00"
+      },
+      "chelsea": {
+        "name": "Chelsea",
+        "primary": "#034694",
+        "secondary": "#DBA111"
+      },
+      "coventry_city": {
+        "name": "Coventry City",
+        "primary": "#59B3E6",
+        "secondary": "#1D2951"
+      },
+      "crystal_palace": {
+        "name": "Crystal Palace",
+        "primary": "#1B458F",
+        "secondary": "#C4122E"
+      },
+      "everton": {
+        "name": "Everton",
+        "primary": "#003399",
+        "secondary": "#272727"
+      },
+      "fulham": {
+        "name": "Fulham",
+        "primary": "#262626",
+        "secondary": "#CC0000"
+      },
+      "hull_city": {
+        "name": "Hull City",
+        "primary": "#F5971D",
+        "secondary": "#1E1E1E"
+      },
+      "ipswich_town": {
+        "name": "Ipswich Town",
+        "primary": "#0044A9",
+        "secondary": "#D1191A"
+      },
+      "leeds_united": {
+        "name": "Leeds United",
+        "primary": "#FFCD00",
+        "secondary": "#1D428A"
+      },
+      "liverpool": {
+        "name": "Liverpool",
+        "primary": "#C8102E",
+        "secondary": "#00B2A9"
+      },
+      "man_city": {
+        "name": "Manchester City",
+        "primary": "#6CABDD",
+        "secondary": "#1C2C5B"
+      },
+      "man_united": {
+        "name": "Manchester United",
+        "primary": "#B81D24",
+        "secondary": "#FBE122"
+      },
+      "newcastle": {
+        "name": "Newcastle United",
+        "primary": "#241F20",
+        "secondary": "#41B6E6"
+      },
+      "nottingham_forest": {
+        "name": "Nottingham Forest",
+        "primary": "#DD0000",
+        "secondary": "#333333"
+      },
+      "sunderland": {
+        "name": "Sunderland",
+        "primary": "#EB172B",
+        "secondary": "#211E1F"
+      },
+      "tottenham": {
+        "name": "Tottenham Hotspur",
+        "primary": "#132257",
+        "secondary": "#7A869A"
+      }
+    }
+  },
+  "serie_a": {
+    "league_name": "Serie A",
+    "league_color": "#008FD7",
+    "teams": {
+      "ac_milan": {
+        "name": "AC Milan",
+        "primary": "#FB090B",
+        "secondary": "#1E1E1E"
+      },
+      "atalanta": {
+        "name": "Atalanta",
+        "primary": "#1E71B8",
+        "secondary": "#1C1C1C"
+      },
+      "bologna": {
+        "name": "Bologna",
+        "primary": "#1A2F48",
+        "secondary": "#A21C26"
+      },
+      "cagliari": {
+        "name": "Cagliari",
+        "primary": "#002350",
+        "secondary": "#A50021"
+      },
+      "como": { "name": "Como", "primary": "#0055A5", "secondary": "#4DA6FF" },
+      "fiorentina": {
+        "name": "Fiorentina",
+        "primary": "#482E92",
+        "secondary": "#C8A951"
+      },
+      "frosinone": {
+        "name": "Frosinone",
+        "primary": "#E5B800",
+        "secondary": "#0054A6"
+      },
+      "genoa": {
+        "name": "Genoa",
+        "primary": "#AD1919",
+        "secondary": "#002B49"
+      },
+      "inter": {
+        "name": "Inter Milan",
+        "primary": "#010E80",
+        "secondary": "#008FD7"
+      },
+      "juventus": {
+        "name": "Juventus",
+        "primary": "#222222",
+        "secondary": "#D4AF37"
+      },
+      "lazio": {
+        "name": "Lazio",
+        "primary": "#87D8F7",
+        "secondary": "#153057"
+      },
+      "lecce": {
+        "name": "Lecce",
+        "primary": "#E2001A",
+        "secondary": "#FFCC00"
+      },
+      "monza": {
+        "name": "Monza",
+        "primary": "#E30613",
+        "secondary": "#6E6E6E"
+      },
+      "napoli": {
+        "name": "Napoli",
+        "primary": "#12A0D7",
+        "secondary": "#003C82"
+      },
+      "parma": {
+        "name": "Parma",
+        "primary": "#F2C700",
+        "secondary": "#003399"
+      },
+      "roma": {
+        "name": "AS Roma",
+        "primary": "#8E1F2F",
+        "secondary": "#F0BC42"
+      },
+      "sassuolo": {
+        "name": "Sassuolo",
+        "primary": "#00A752",
+        "secondary": "#1E1E1E"
+      },
+      "torino": {
+        "name": "Torino",
+        "primary": "#8A1E03",
+        "secondary": "#5C5C5C"
+      },
+      "udinese": {
+        "name": "Udinese",
+        "primary": "#333333",
+        "secondary": "#C8A951"
+      },
+      "venezia": {
+        "name": "Venezia",
+        "primary": "#FF6A13",
+        "secondary": "#007A53"
+      }
+    }
+  },
+  "la_liga": {
+    "league_name": "La Liga",
+    "league_color": "#FF4B44",
+    "teams": {
+      "alaves": {
+        "name": "Deportivo Alavés",
+        "primary": "#00529F",
+        "secondary": "#2B2B2B"
+      },
+      "athletic_club": {
+        "name": "Athletic Club",
+        "primary": "#EE2523",
+        "secondary": "#1E1E1E"
+      },
+      "atletico_madrid": {
+        "name": "Atlético Madrid",
+        "primary": "#CB3524",
+        "secondary": "#272E61"
+      },
+      "barcelona": {
+        "name": "FC Barcelona",
+        "primary": "#A50044",
+        "secondary": "#004D98"
+      },
+      "celta_vigo": {
+        "name": "Celta Vigo",
+        "primary": "#8AC3EE",
+        "secondary": "#E52521"
+      },
+      "deportivo": {
+        "name": "Deportivo La Coruña",
+        "primary": "#004B93",
+        "secondary": "#5C6670"
+      },
+      "elche": {
+        "name": "Elche CF",
+        "primary": "#00853F",
+        "secondary": "#C5A059"
+      },
+      "espanyol": {
+        "name": "RCD Espanyol",
+        "primary": "#007FC8",
+        "secondary": "#F5A800"
+      },
+      "getafe": {
+        "name": "Getafe CF",
+        "primary": "#005999",
+        "secondary": "#D12229"
+      },
+      "las_palmas": {
+        "name": "UD Las Palmas",
+        "primary": "#E5B800",
+        "secondary": "#00529F"
+      },
+      "levante": {
+        "name": "Levante UD",
+        "primary": "#004B87",
+        "secondary": "#B41928"
+      },
+      "malaga": {
+        "name": "Málaga CF",
+        "primary": "#0072CE",
+        "secondary": "#002B5C"
+      },
+      "osasuna": {
+        "name": "CA Osasuna",
+        "primary": "#D91A21",
+        "secondary": "#0A1C3E"
+      },
+      "racing_santander": {
+        "name": "Racing Santander",
+        "primary": "#008C45",
+        "secondary": "#1E1E1E"
+      },
+      "rayo_vallecano": {
+        "name": "Rayo Vallecano",
+        "primary": "#E53027",
+        "secondary": "#3A3A3A"
+      },
+      "real_betis": {
+        "name": "Real Betis",
+        "primary": "#0BB363",
+        "secondary": "#C5A059"
+      },
+      "real_madrid": {
+        "name": "Real Madrid",
+        "primary": "#FEBE10",
+        "secondary": "#00529F"
+      },
+      "real_sociedad": {
+        "name": "Real Sociedad",
+        "primary": "#0067B1",
+        "secondary": "#2B2B2B"
+      },
+      "sevilla": {
+        "name": "Sevilla FC",
+        "primary": "#D4021D",
+        "secondary": "#333333"
+      },
+      "valencia": {
+        "name": "Valencia CF",
+        "primary": "#FF6600",
+        "secondary": "#1E1E1E"
+      },
+      "villarreal": {
+        "name": "Villarreal CF",
+        "primary": "#E5C100",
+        "secondary": "#005187"
+      }
+    }
+  },
+  "bundesliga": {
+    "league_name": "Bundesliga",
+    "league_color": "#D20515",
+    "teams": {
+      "augsburg": {
+        "name": "FC Augsburg",
+        "primary": "#BA3733",
+        "secondary": "#006B3F"
+      },
+      "bayer_leverkusen": {
+        "name": "Bayer 04 Leverkusen",
+        "primary": "#E32221",
+        "secondary": "#1E1E1E"
+      },
+      "bayern_munich": {
+        "name": "FC Bayern München",
+        "primary": "#DC052D",
+        "secondary": "#0066B2"
+      },
+      "borussia_dortmund": {
+        "name": "Borussia Dortmund",
+        "primary": "#E5C700",
+        "secondary": "#1E1E1E"
+      },
+      "eintracht_frankfurt": {
+        "name": "Eintracht Frankfurt",
+        "primary": "#E1000F",
+        "secondary": "#231F20"
+      },
+      "elversberg": {
+        "name": "SV Elversberg",
+        "primary": "#1E1E1E",
+        "secondary": "#4B6478"
+      },
+      "freiburg": {
+        "name": "SC Freiburg",
+        "primary": "#D1181F",
+        "secondary": "#231F20"
+      },
+      "hamburger_sv": {
+        "name": "Hamburger SV",
+        "primary": "#005CA9",
+        "secondary": "#1E1E1E"
+      },
+      "hoffenheim": {
+        "name": "TSG Hoffenheim",
+        "primary": "#1961B5",
+        "secondary": "#5998D6"
+      },
+      "koln": {
+        "name": "1. FC Köln",
+        "primary": "#ED1C24",
+        "secondary": "#4A4A4A"
+      },
+      "mainz": {
+        "name": "1. FSV Mainz 05",
+        "primary": "#C3141E",
+        "secondary": "#6E6E6E"
+      },
+      "monchengladbach": {
+        "name": "Borussia Mönchengladbach",
+        "primary": "#009944",
+        "secondary": "#222222"
+      },
+      "paderborn": {
+        "name": "SC Paderborn 07",
+        "primary": "#005CA9",
+        "secondary": "#1E1E1E"
+      },
+      "rb_leipzig": {
+        "name": "RB Leipzig",
+        "primary": "#DD0741",
+        "secondary": "#001F47"
+      },
+      "schalke": {
+        "name": "FC Schalke 04",
+        "primary": "#004D9D",
+        "secondary": "#5C6670"
+      },
+      "stuttgart": {
+        "name": "VfB Stuttgart",
+        "primary": "#E32219",
+        "secondary": "#333333"
+      },
+      "union_berlin": {
+        "name": "1. FC Union Berlin",
+        "primary": "#EB1923",
+        "secondary": "#F2C700"
+      },
+      "werder_bremen": {
+        "name": "SV Werder Bremen",
+        "primary": "#1D9053",
+        "secondary": "#E87722"
+      }
+    }
+  },
+  "ligue_1": {
+    "league_name": "Ligue 1",
+    "league_color": "#091C3E",
+    "teams": {
+      "angers": {
+        "name": "Angers SCO",
+        "primary": "#222222",
+        "secondary": "#B4975A"
+      },
+      "auxerre": {
+        "name": "AJ Auxerre",
+        "primary": "#0055A5",
+        "secondary": "#6699CC"
+      },
+      "brest": {
+        "name": "Stade Brestois 29",
+        "primary": "#E30613",
+        "secondary": "#4A4A4A"
+      },
+      "le_havre": {
+        "name": "Le Havre AC",
+        "primary": "#74B9E7",
+        "secondary": "#1C2E52"
+      },
+      "le_mans": {
+        "name": "Le Mans FC",
+        "primary": "#D71920",
+        "secondary": "#F2B705"
+      },
+      "lens": {
+        "name": "RC Lens",
+        "primary": "#EC1C24",
+        "secondary": "#F2C700"
+      },
+      "lille": {
+        "name": "LOSC Lille",
+        "primary": "#E01E13",
+        "secondary": "#1B253A"
+      },
+      "lorient": {
+        "name": "FC Lorient",
+        "primary": "#F47920",
+        "secondary": "#1E1E1E"
+      },
+      "lyon": {
+        "name": "Olympique Lyonnais",
+        "primary": "#004494",
+        "secondary": "#DA291C"
+      },
+      "marseille": {
+        "name": "Olympique de Marseille",
+        "primary": "#2FAEE0",
+        "secondary": "#C5A059"
+      },
+      "monaco": {
+        "name": "AS Monaco",
+        "primary": "#E51B22",
+        "secondary": "#B4975A"
+      },
+      "nice": {
+        "name": "OGC Nice",
+        "primary": "#CC0000",
+        "secondary": "#1E1E1E"
+      },
+      "paris_fc": {
+        "name": "Paris FC",
+        "primary": "#1C2B59",
+        "secondary": "#00A3E0"
+      },
+      "psg": {
+        "name": "Paris Saint-Germain",
+        "primary": "#004170",
+        "secondary": "#DA291C"
+      },
+      "rennes": {
+        "name": "Stade Rennais",
+        "primary": "#E4002B",
+        "secondary": "#1E1E1E"
+      },
+      "strasbourg": {
+        "name": "RC Strasbourg Alsace",
+        "primary": "#009EE0",
+        "secondary": "#1B2A4A"
+      },
+      "toulouse": {
+        "name": "Toulouse FC",
+        "primary": "#582C83",
+        "secondary": "#8C68B2"
+      },
+      "troyes": {
+        "name": "ESTAC Troyes",
+        "primary": "#0055A4",
+        "secondary": "#C5A059"
+      }
+    }
+  },
+  "primeira_liga": {
+    "league_name": "Primeira Liga",
+    "league_color": "#00843D",
+    "teams": {
+      "academico_viseu": {
+        "name": "Académico de Viseu",
+        "primary": "#262626",
+        "secondary": "#C8A951"
+      },
+      "alverca": {
+        "name": "FC Alverca",
+        "primary": "#004B93",
+        "secondary": "#D12229"
+      },
+      "arouca": {
+        "name": "FC Arouca",
+        "primary": "#E5B800",
+        "secondary": "#004B87"
+      },
+      "benfica": {
+        "name": "SL Benfica",
+        "primary": "#E83030",
+        "secondary": "#1E1E1E"
+      },
+      "braga": {
+        "name": "SC Braga",
+        "primary": "#C8102E",
+        "secondary": "#4A4A4A"
+      },
+      "casa_pia": {
+        "name": "Casa Pia AC",
+        "primary": "#222222",
+        "secondary": "#6E6E6E"
+      },
+      "estoril": {
+        "name": "Estoril Praia",
+        "primary": "#F2C700",
+        "secondary": "#004B93"
+      },
+      "estrela_amadora": {
+        "name": "Estrela da Amadora",
+        "primary": "#D71920",
+        "secondary": "#00853F"
+      },
+      "famalicao": {
+        "name": "FC Famalicão",
+        "primary": "#004B93",
+        "secondary": "#5C6670"
+      },
+      "gil_vicente": {
+        "name": "Gil Vicente",
+        "primary": "#D71920",
+        "secondary": "#003366"
+      },
+      "maritimo": {
+        "name": "CS Marítimo",
+        "primary": "#007A3D",
+        "secondary": "#D71920"
+      },
+      "moreirense": {
+        "name": "Moreirense",
+        "primary": "#00843D",
+        "secondary": "#262626"
+      },
+      "nacional": {
+        "name": "CD Nacional",
+        "primary": "#222222",
+        "secondary": "#5C6670"
+      },
+      "porto": {
+        "name": "FC Porto",
+        "primary": "#00428C",
+        "secondary": "#4A90E2"
+      },
+      "rio_ave": {
+        "name": "Rio Ave",
+        "primary": "#00843D",
+        "secondary": "#4A4A4A"
+      },
+      "santa_clara": {
+        "name": "CD Santa Clara",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "sporting_cp": {
+        "name": "Sporting CP",
+        "primary": "#008057",
+        "secondary": "#222222"
+      },
+      "vitoria_guimaraes": {
+        "name": "Vitória de Guimarães",
+        "primary": "#262626",
+        "secondary": "#8C8C8C"
+      }
+    }
+  },
+  "belgian_pro_league": {
+    "league_name": "Belgian Pro League",
+    "league_color": "#E5A800",
+    "teams": {
+      "anderlecht": {
+        "name": "RSC Anderlecht",
+        "primary": "#512D6D",
+        "secondary": "#8C68B2"
+      },
+      "antwerp": {
+        "name": "Royal Antwerp",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "beveren": {
+        "name": "SK Beveren",
+        "primary": "#E5B800",
+        "secondary": "#00529F"
+      },
+      "cercle_brugge": {
+        "name": "Cercle Brugge",
+        "primary": "#00843D",
+        "secondary": "#1E1E1E"
+      },
+      "charleroi": {
+        "name": "Sporting Charleroi",
+        "primary": "#222222",
+        "secondary": "#7A7A7A"
+      },
+      "club_brugge": {
+        "name": "Club Brugge",
+        "primary": "#0066B2",
+        "secondary": "#1E1E1E"
+      },
+      "genk": {
+        "name": "KRC Genk",
+        "primary": "#004B93",
+        "secondary": "#6699CC"
+      },
+      "gent": {
+        "name": "KAA Gent",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "kortrijk": {
+        "name": "KV Kortrijk",
+        "primary": "#E30613",
+        "secondary": "#4A4A4A"
+      },
+      "la_louviere": {
+        "name": "RAAL La Louvière",
+        "primary": "#007A3D",
+        "secondary": "#4A4A4A"
+      },
+      "lommel": {
+        "name": "Lommel SK",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "mechelen": {
+        "name": "KV Mechelen",
+        "primary": "#E30613",
+        "secondary": "#F2C700"
+      },
+      "oh_leuven": {
+        "name": "OH Leuven",
+        "primary": "#262626",
+        "secondary": "#D71920"
+      },
+      "sint_truiden": {
+        "name": "Sint-Truiden",
+        "primary": "#E5B800",
+        "secondary": "#004B93"
+      },
+      "standard_liege": {
+        "name": "Standard Liège",
+        "primary": "#D71920",
+        "secondary": "#333333"
+      },
+      "union_sg": {
+        "name": "Union Saint-Gilloise",
+        "primary": "#F2C700",
+        "secondary": "#004B93"
+      },
+      "westerlo": {
+        "name": "KVC Westerlo",
+        "primary": "#E5B800",
+        "secondary": "#00529F"
+      },
+      "zulte_waregem": {
+        "name": "Zulte Waregem",
+        "primary": "#8A1538",
+        "secondary": "#007A3D"
+      }
+    }
+  },
+  "eredivisie": {
+    "league_name": "Eredivisie",
+    "league_color": "#F36C21",
+    "teams": {
+      "ado_den_haag": {
+        "name": "ADO Den Haag",
+        "primary": "#00853F",
+        "secondary": "#F2C700"
+      },
+      "ajax": {
+        "name": "AFC Ajax",
+        "primary": "#D2122E",
+        "secondary": "#333333"
+      },
+      "az_alkmaar": {
+        "name": "AZ Alkmaar",
+        "primary": "#DB0029",
+        "secondary": "#262626"
+      },
+      "cambuur": {
+        "name": "SC Cambuur",
+        "primary": "#E5B800",
+        "secondary": "#00529F"
+      },
+      "excelsior": {
+        "name": "Excelsior Rotterdam",
+        "primary": "#222222",
+        "secondary": "#D71920"
+      },
+      "feyenoord": {
+        "name": "Feyenoord",
+        "primary": "#E30613",
+        "secondary": "#1E1E1E"
+      },
+      "fortuna_sittard": {
+        "name": "Fortuna Sittard",
+        "primary": "#E5B800",
+        "secondary": "#00843D"
+      },
+      "go_ahead_eagles": {
+        "name": "Go Ahead Eagles",
+        "primary": "#D71920",
+        "secondary": "#F2C700"
+      },
+      "groningen": {
+        "name": "FC Groningen",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "heerenveen": {
+        "name": "SC Heerenveen",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "nec_nijmegen": {
+        "name": "NEC Nijmegen",
+        "primary": "#E30613",
+        "secondary": "#00853F"
+      },
+      "pec_zwolle": {
+        "name": "PEC Zwolle",
+        "primary": "#005CA9",
+        "secondary": "#5C6670"
+      },
+      "psv": {
+        "name": "PSV Eindhoven",
+        "primary": "#ED1C24",
+        "secondary": "#1E1E1E"
+      },
+      "sparta_rotterdam": {
+        "name": "Sparta Rotterdam",
+        "primary": "#D71920",
+        "secondary": "#222222"
+      },
+      "telstar": {
+        "name": "SC Telstar",
+        "primary": "#333333",
+        "secondary": "#0055A4"
+      },
+      "twente": {
+        "name": "FC Twente",
+        "primary": "#E30613",
+        "secondary": "#5C6670"
+      },
+      "utrecht": {
+        "name": "FC Utrecht",
+        "primary": "#E30613",
+        "secondary": "#4A4A4A"
+      },
+      "willem_ii": {
+        "name": "Willem II",
+        "primary": "#D71920",
+        "secondary": "#004B93"
+      }
+    }
+  },
+  "turkish_super_lig": {
+    "league_name": "Süper Lig",
+    "league_color": "#9E1B32",
+    "teams": {
+      "alanyaspor": {
+        "name": "Alanyaspor",
+        "primary": "#F37021",
+        "secondary": "#00853F"
+      },
+      "amedspor": {
+        "name": "Amedspor",
+        "primary": "#00853F",
+        "secondary": "#D71920"
+      },
+      "besiktas": {
+        "name": "Beşiktaş",
+        "primary": "#1E1E1E",
+        "secondary": "#7A7A7A"
+      },
+      "corum_fk": {
+        "name": "Çorum FK",
+        "primary": "#D71920",
+        "secondary": "#1E1E1E"
+      },
+      "erzurumspor": {
+        "name": "Erzurumspor FK",
+        "primary": "#0055A4",
+        "secondary": "#4A4A4A"
+      },
+      "eyupspor": {
+        "name": "Eyüpspor",
+        "primary": "#582C83",
+        "secondary": "#F2C700"
+      },
+      "fenerbahce": {
+        "name": "Fenerbahçe",
+        "primary": "#002D72",
+        "secondary": "#F2C700"
+      },
+      "galatasaray": {
+        "name": "Galatasaray",
+        "primary": "#A90432",
+        "secondary": "#FDB912"
+      },
+      "gaziantep": {
+        "name": "Gaziantep FK",
+        "primary": "#D71920",
+        "secondary": "#1E1E1E"
+      },
+      "genclerbirligi": {
+        "name": "Gençlerbirliği",
+        "primary": "#D71920",
+        "secondary": "#1E1E1E"
+      },
+      "goztepe": {
+        "name": "Göztepe",
+        "primary": "#E30613",
+        "secondary": "#F2C700"
+      },
+      "istanbul_basaksehir": {
+        "name": "İstanbul Başakşehir",
+        "primary": "#F37021",
+        "secondary": "#002B5C"
+      },
+      "kasimpasa": {
+        "name": "Kasımpaşa",
+        "primary": "#004B93",
+        "secondary": "#4A4A4A"
+      },
+      "kocaelispor": {
+        "name": "Kocaelispor",
+        "primary": "#00853F",
+        "secondary": "#1E1E1E"
+      },
+      "konyaspor": {
+        "name": "Konyaspor",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "rizespor": {
+        "name": "Çaykur Rizespor",
+        "primary": "#00853F",
+        "secondary": "#0055A4"
+      },
+      "samsunspor": {
+        "name": "Samsunspor",
+        "primary": "#E30613",
+        "secondary": "#333333"
+      },
+      "trabzonspor": {
+        "name": "Trabzonspor",
+        "primary": "#8A1538",
+        "secondary": "#009EE0"
+      }
+    }
+  },
+  "greek_super_league": {
+    "league_name": "Super League Greece",
+    "league_color": "#00A896",
+    "teams": {
+      "aek_athens": {
+        "name": "AEK Athens",
+        "primary": "#E5B800",
+        "secondary": "#1E1E1E"
+      },
+      "aris": {
+        "name": "Aris Thessaloniki",
+        "primary": "#F2C700",
+        "secondary": "#1E1E1E"
+      },
+      "asteras_tripolis": {
+        "name": "Asteras Tripolis",
+        "primary": "#004B93",
+        "secondary": "#F2C700"
+      },
+      "atromitos": {
+        "name": "Atromitos",
+        "primary": "#004B93",
+        "secondary": "#4A4A4A"
+      },
+      "iraklis": {
+        "name": "Iraklis",
+        "primary": "#0055A4",
+        "secondary": "#4A4A4A"
+      },
+      "kalamata": {
+        "name": "Kalamata",
+        "primary": "#222222",
+        "secondary": "#6E6E6E"
+      },
+      "kifisia": {
+        "name": "AE Kifisia",
+        "primary": "#004B93",
+        "secondary": "#4DA6FF"
+      },
+      "levadiakos": {
+        "name": "Levadiakos",
+        "primary": "#00853F",
+        "secondary": "#004B93"
+      },
+      "ofi_crete": {
+        "name": "OFI Crete",
+        "primary": "#222222",
+        "secondary": "#6E6E6E"
+      },
+      "olympiacos": {
+        "name": "Olympiacos",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "panathinaikos": {
+        "name": "Panathinaikos",
+        "primary": "#007A3D",
+        "secondary": "#4A4A4A"
+      },
+      "panetolikos": {
+        "name": "Panetolikos",
+        "primary": "#004B93",
+        "secondary": "#F2C700"
+      },
+      "paok": { "name": "PAOK", "primary": "#262626", "secondary": "#7A7A7A" },
+      "volos": {
+        "name": "Volos NFC",
+        "primary": "#004B93",
+        "secondary": "#D71920"
+      }
+    }
+  },
+  "czech_first_league": {
+    "league_name": "Czech First League",
+    "league_color": "#7B2CBF",
+    "teams": {
+      "artis_brno": {
+        "name": "SK Artis Brno",
+        "primary": "#0055A4",
+        "secondary": "#D71920"
+      },
+      "banik_ostrava": {
+        "name": "Baník Ostrava",
+        "primary": "#0055A4",
+        "secondary": "#4A4A4A"
+      },
+      "bohemians_1905": {
+        "name": "Bohemians 1905",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "hradec_kralove": {
+        "name": "FC Hradec Králové",
+        "primary": "#222222",
+        "secondary": "#6E6E6E"
+      },
+      "jablonec": {
+        "name": "FK Jablonec",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "karvina": {
+        "name": "MFK Karviná",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "mlada_boleslav": {
+        "name": "FK Mladá Boleslav",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "pardubice": {
+        "name": "FK Pardubice",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "sigma_olomouc": {
+        "name": "Sigma Olomouc",
+        "primary": "#0055A4",
+        "secondary": "#4A4A4A"
+      },
+      "slavia_prague": {
+        "name": "Slavia Prague",
+        "primary": "#E30613",
+        "secondary": "#4A4A4A"
+      },
+      "slovacko": {
+        "name": "1. FC Slovácko",
+        "primary": "#004B93",
+        "secondary": "#4A4A4A"
+      },
+      "slovan_liberec": {
+        "name": "Slovan Liberec",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "sparta_prague": {
+        "name": "Sparta Prague",
+        "primary": "#9E1B32",
+        "secondary": "#004B93"
+      },
+      "teplice": {
+        "name": "FK Teplice",
+        "primary": "#E5B800",
+        "secondary": "#004B93"
+      },
+      "viktoria_plzen": {
+        "name": "Viktoria Plzeň",
+        "primary": "#D71920",
+        "secondary": "#004B93"
+      },
+      "zbrojovka_brno": {
+        "name": "Zbrojovka Brno",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "zlin": {
+        "name": "FC Zlín",
+        "primary": "#E5B800",
+        "secondary": "#004B93"
+      }
+    }
+  },
+  "ekstraklasa": {
+    "league_name": "Ekstraklasa",
+    "league_color": "#5C6B73",
+    "teams": {
+      "cracovia": {
+        "name": "Cracovia",
+        "primary": "#E30613",
+        "secondary": "#4A4A4A"
+      },
+      "gks_katowice": {
+        "name": "GKS Katowice",
+        "primary": "#E5B800",
+        "secondary": "#00853F"
+      },
+      "gornik_zabrze": {
+        "name": "Górnik Zabrze",
+        "primary": "#004B93",
+        "secondary": "#D71920"
+      },
+      "jagiellonia": {
+        "name": "Jagiellonia Białystok",
+        "primary": "#E5B800",
+        "secondary": "#D71920"
+      },
+      "korona_kielce": {
+        "name": "Korona Kielce",
+        "primary": "#E5B800",
+        "secondary": "#D71920"
+      },
+      "lech_poznan": {
+        "name": "Lech Poznań",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "legia_warsaw": {
+        "name": "Legia Warsaw",
+        "primary": "#00853F",
+        "secondary": "#D71920"
+      },
+      "motor_lublin": {
+        "name": "Motor Lublin",
+        "primary": "#E5B800",
+        "secondary": "#004B93"
+      },
+      "piast_gliwice": {
+        "name": "Piast Gliwice",
+        "primary": "#004B93",
+        "secondary": "#D71920"
+      },
+      "pogon_szczecin": {
+        "name": "Pogoń Szczecin",
+        "primary": "#8A1538",
+        "secondary": "#002B5C"
+      },
+      "radomiak_radom": {
+        "name": "Radomiak Radom",
+        "primary": "#00853F",
+        "secondary": "#4A4A4A"
+      },
+      "rakow": {
+        "name": "Raków Częstochowa",
+        "primary": "#D71920",
+        "secondary": "#004B93"
+      },
+      "slask_wroclaw": {
+        "name": "Śląsk Wrocław",
+        "primary": "#00853F",
+        "secondary": "#D71920"
+      },
+      "widzew_lodz": {
+        "name": "Widzew Łódź",
+        "primary": "#D71920",
+        "secondary": "#4A4A4A"
+      },
+      "wieczysta_krakow": {
+        "name": "Wieczysta Kraków",
+        "primary": "#E5B800",
+        "secondary": "#1E1E1E"
+      },
+      "wisla_krakow": {
+        "name": "Wisła Kraków",
+        "primary": "#D71920",
+        "secondary": "#004B93"
+      },
+      "wisla_plock": {
+        "name": "Wisła Płock",
+        "primary": "#0055A4",
+        "secondary": "#4DA6FF"
+      },
+      "zaglebie_lubin": {
+        "name": "Zagłębie Lubin",
+        "primary": "#F37021",
+        "secondary": "#00853F"
+      }
+    }
+  }
+}

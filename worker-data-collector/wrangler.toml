@@ -1,0 +1,14 @@
+name = "football-data-collector"
+main = "src/index.ts"
+compatibility_date = "2024-12-09"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "football-data"
+database_id = "44179914-00be-41f2-8c4d-60fb30e9a78e"
+
+[triggers]
+crons = ["0 6 * * *"]
+
+[vars]
+FOOTBALL_API_BASE = "https://api.football-data.org/v4"
