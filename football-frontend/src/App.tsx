@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchAllStandings, fetchLeagueMatches, type LeagueMatchesResponse } from './api';
 import { LeagueCard } from './components/LeagueCard';
 import type { AllStandingsResponse } from './types';
@@ -14,9 +14,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [matchesData, setMatchesData] = useState<Record<string, LeagueMatchesResponse>>({});
-  const [matchesLoading, setMatchesLoading] = useState<Record<string, boolean>>({});
   const [matchesErrors, setMatchesErrors] = useState<Record<string, string | undefined>>({});
-  const [expandedCharts, setExpandedCharts] = useState<Record<string, boolean>>({});
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme') as Theme | null;
@@ -31,44 +29,43 @@ function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true);
-        const result = await fetchAllStandings();
-        setData(result);
-      } catch (err) {
-        setError('Failed to load standings. Make sure the worker is running on localhost:8787');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
-  }, []);
-
-  const loadLeagueMatches = async (leagueCode: string) => {
-    if (matchesData[leagueCode] || matchesLoading[leagueCode]) return;
-
-    setMatchesLoading(prev => ({ ...prev, [leagueCode]: true }));
+  const loadLeagueMatches = useCallback(async (leagueCode: string, season: number) => {
     setMatchesErrors(prev => ({ ...prev, [leagueCode]: undefined }));
     try {
-      const result = await fetchLeagueMatches(leagueCode, data?.season);
+      const result = await fetchLeagueMatches(leagueCode, season);
       setMatchesData(prev => ({ ...prev, [leagueCode]: result }));
     } catch (err) {
       setMatchesErrors(prev => ({ ...prev, [leagueCode]: 'Could not load match data.' }));
       console.error(`Failed to load matches for ${leagueCode}:`, err);
-    } finally {
-      setMatchesLoading(prev => ({ ...prev, [leagueCode]: false }));
     }
-  };
+  }, []);
 
-  const toggleChart = (leagueCode: string) => {
-    setExpandedCharts(prev => ({ ...prev, [leagueCode]: !prev[leagueCode] }));
-    if (!expandedCharts[leagueCode]) {
-      loadLeagueMatches(leagueCode);
+  useEffect(() => {
+    let active = true;
+
+    async function loadData() {
+      try {
+        const result = await fetchAllStandings();
+        if (!active) return;
+
+        setData(result);
+        for (const { league } of result.leagues) {
+          if (LEAGUE_ORDER.includes(league.code)) {
+            void loadLeagueMatches(league.code, result.season);
+          }
+        }
+      } catch (err) {
+        if (!active) return;
+        setError('Failed to load standings. Make sure the worker is running on localhost:8787');
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-  };
+
+    void loadData();
+    return () => { active = false; };
+  }, [loadLeagueMatches]);
 
   if (loading) {
     return (
@@ -174,11 +171,8 @@ function App() {
               isIntro={isIntro}
               rows={rows}
               matchesData={matchesData[league.league.code]}
-              matchesLoading={matchesLoading[league.league.code]}
               matchesError={matchesErrors[league.league.code]}
-              isExpanded={expandedCharts[league.league.code] || false}
-              onToggleChart={() => toggleChart(league.league.code)}
-              onLoadMatches={() => loadLeagueMatches(league.league.code)}
+              onLoadMatches={() => { if (data) void loadLeagueMatches(league.league.code, data.season); }}
             />
           ))}
         </div>

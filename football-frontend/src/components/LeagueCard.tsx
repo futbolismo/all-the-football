@@ -10,10 +10,7 @@ interface LeagueCardProps {
   isIntro?: boolean;
   rows: StandingRow[];
   matchesData?: LeagueMatchesResponse;
-  matchesLoading?: boolean;
   matchesError?: string;
-  isExpanded: boolean;
-  onToggleChart: () => void;
   onLoadMatches: () => void;
 }
 
@@ -34,10 +31,7 @@ export function LeagueCard({
   isIntro,
   rows,
   matchesData,
-  matchesLoading,
   matchesError,
-  isExpanded,
-  onToggleChart,
   onLoadMatches
 }: LeagueCardProps) {
   const cardRef = useRef<HTMLElement>(null);
@@ -52,7 +46,7 @@ export function LeagueCard({
   const [hoveredTeamId, setHoveredTeamId] = useState<number | null>(null);
   // Undefined allows the opening preview. Null means scrolling has cleared it.
   const [scrollTeamId, setScrollTeamId] = useState<number | null>();
-  const chartReady = isExpanded && Boolean(matchesData);
+  const chartReady = Boolean(matchesData);
   const leagueLeaderId = data.standings.find(row => row.position === 1)?.team.id ?? null;
   const previewTeamId = hoveredTeamId ?? (scrollTeamId === undefined
     ? (selectedTeamIds.size === 0 ? leagueLeaderId : null)
@@ -161,7 +155,7 @@ export function LeagueCard({
   return (
     <article
       ref={cardRef}
-      className={`league-card ${isIntro ? 'league-card--intro' : ''} ${isExpanded ? 'expanded' : ''}`}
+      className={isIntro ? 'league-card league-card--intro' : 'league-card'}
       data-league={data.league.code.toLowerCase().replace(' ', '-')}
     >
       <div ref={headerRef} className="league-card-header">
@@ -169,44 +163,19 @@ export function LeagueCard({
           <div className="card-league-title">
             <span>{data.league.name}</span>
           </div>
-          <button
-            className={`chart-toggle-btn ${isExpanded ? 'expanded' : ''}`}
-            onClick={() => {
-              if (isExpanded) {
-                clearTeams();
-                setHoveredTeamId(null);
-                scrollStartedRef.current = false;
-                setScrollTeamId(undefined);
-              }
-              onToggleChart();
-            }}
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Hide chart' : 'Show chart'}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
-            <span className="chart-btn-text">{isExpanded ? 'Hide Chart' : 'Show Chart'}</span>
-            {matchesLoading && <span className="chart-btn-loading" aria-hidden="true">⟳</span>}
-          </button>
         </div>
 
-        {isExpanded && (
-          <ChartCard
-            league={data}
-            matchesData={matchesData}
-            matchesLoading={matchesLoading || false}
-            matchesError={matchesError}
-            onLoadMatches={onLoadMatches}
-            selectedTeamIds={selectedTeamIds}
-            hoveredTeamId={previewTeamId}
-            onTeamHover={setHoveredTeamId}
-            onTeamSelect={toggleTeam}
-            onClearTeams={clearTeams}
-          />
-        )}
+        <ChartCard
+          league={data}
+          matchesData={matchesData}
+          matchesError={matchesError}
+          onLoadMatches={onLoadMatches}
+          selectedTeamIds={selectedTeamIds}
+          hoveredTeamId={previewTeamId}
+          onTeamHover={setHoveredTeamId}
+          onTeamSelect={toggleTeam}
+          onClearTeams={clearTeams}
+        />
 
         <div className="table-header">
           <div className="col-rank"></div>
@@ -254,7 +223,7 @@ export function LeagueCard({
               <div className={`col-vd vd-cell ${row.goalDifference > 0 ? 'positive' : row.goalDifference < 0 ? 'negative' : ''}`}>{row.goalDifference > 0 ? '+' : ''}{row.goalDifference}</div>
               <div className="col-stat stat-cell pts-cell">{row.points}</div>
               <div className="form-chips">{chips}</div>
-              {isExpanded && matchesData && (
+              {chartReady && (
                 <button
                   type="button"
                   className="standings-team-select"
