@@ -51,7 +51,8 @@ async function fetchFromAPI(env: Bindings, endpoint: string): Promise<any> {
   });
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`);
+    const errorText = await response.text();
+    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorText}`);
   }
 
   return response.json();
@@ -283,12 +284,26 @@ async function collectLeagueData(env: Bindings, leagueCode: string, forceFull = 
   const teamsData = await fetchFromAPI(env, `/competitions/${leagueCode}/teams`);
   console.log(`  📥 Upserting ${teamsData.teams.length} teams...`);
   for (const team of teamsData.teams) {
-    await upsertTeam(env.DB, team, leagueId);
+    try {
+      await upsertTeam(env.DB, team, leagueId);
+    } catch (err) {
+      console.error(`    ❌ Failed to upsert team ${team.id} (${team.name}):`, err);
+      throw err;
+    }
   }
   console.log(`  ✅ Teams done`);
 
   // Get last update time for incremental match fetching
-  const lastUpdate = forceFull ? null : await getLastUpdate(env.DB, leagueId);
+  console.log(`  📅 Getting last update time...`);
+  let lastUpdate: string | null = null;
+  if (!forceFull) {
+    try {
+      lastUpdate = await getLastUpdate(env.DB, leagueId);
+    } catch (err) {
+      console.error(`  ❌ Failed to get last update:`, err);
+      throw err;
+    }
+  }
   console.log(`  📅 Last update: ${lastUpdate || 'never (full sync)'}`);
 
   // Fetch matches - incremental if we have a last update
@@ -298,30 +313,56 @@ async function collectLeagueData(env: Bindings, leagueCode: string, forceFull = 
     const fromDate = new Date(lastUpdate);
     fromDate.setDate(fromDate.getDate() - 1); // 1 day overlap for safety
     const dateFrom = fromDate.toISOString().split('T')[0];
-    matchesEndpoint += `&dateFrom=${dateFrom}`;
-    console.log(`  📅 Incremental fetch from ${dateFrom}`);
+    const dateTo = new Date().toISOString().split('T')[0]; // today
+    matchesEndpoint += `&dateFrom=${dateFrom}&dateTo=${dateTo}`;
+    console.log(`  📅 Incremental fetch from ${dateFrom} to ${dateTo}`);
   }
 
   const matchesData = await fetchFromAPI(env, matchesEndpoint);
-  console.log(`  📥 Upserting ${matchesData.matches.length} matches...`);
+  console.log(`  📥 Fetched ${matchesData.matches.length} matches, upserting...`);
+  let matchCount = 0;
   for (const match of matchesData.matches) {
-    await upsertMatch(env.DB, match, leagueId);
+    matchCount++;
+    if (matchCount % 50 === 0) console.log(`    📝 Upserted ${matchCount} matches...`);
+    try {
+      await upsertMatch(env.DB, match, leagueId);
+    } catch (err) {
+      console.error(`    ❌ Failed to upsert match ${match.id} (matchday ${match.matchday}, ${match.homeTeam?.name} vs ${match.awayTeam?.name}):`, err);
+      throw err;
+    }
   }
-  console.log(`  ✅ Matches done`);
+  console.log(`  ✅ Matches done (${matchesData.matches.length} total)`);
 
   // Fetch standings
   console.log(`  📡 Fetching standings...`);
-  const standingsData = await fetchFromAPI(env, `/competitions/${leagueCode}/standings`);
+  let standingsData;
+  try {
+    standingsData = await fetchFromAPI(env, `/competitions/${leagueCode}/standings`);
+    console.log(`  ✅ Standings fetched`);
+  } catch (err) {
+    console.error(`  ❌ Failed to fetch standings:`, err);
+    throw err;
+  }
   if (standingsData.standings && standingsData.standings[0]?.table) {
     const season = new Date().getFullYear();
     const table = standingsData.standings[0].table;
     console.log(`  📥 Upserting ${table.length} standings for season ${season}...`);
-    await upsertStandings(env.DB, table, leagueId, season);
+    try {
+      await upsertStandings(env.DB, table, leagueId, season);
+    } catch (err) {
+      console.error(`    ❌ Failed to upsert standings:`, err);
+      throw err;
+    }
     console.log(`  ✅ Standings done`);
 
     // Compute form from match results
     console.log(`  🔄 Computing form from match history...`);
-    await computeAndUpdateForm(env.DB, leagueId, season);
+    try {
+      await computeAndUpdateForm(env.DB, leagueId, season);
+    } catch (err) {
+      console.error(`    ❌ Failed to compute form:`, err);
+      throw err;
+    }
     console.log(`  ✅ Form computed`);
   } else {
     console.log(`  ⚠️ No standings data available`);
