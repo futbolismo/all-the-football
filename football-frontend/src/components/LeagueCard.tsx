@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LeagueStandings, StandingRow } from '../types';
-import { getZoneForPosition, type ZoneType } from '../leagueZones';
+import { getZoneForPosition } from '../leagueZones';
 import { ChartCard } from './ChartCard';
 import { getTeamColor } from '../teamColors';
 import type { LeagueMatchesResponse } from '../api';
@@ -11,20 +11,9 @@ interface LeagueCardProps {
   rows: StandingRow[];
   matchesData?: LeagueMatchesResponse;
   matchesError?: string;
+  sharedMaxPoints?: number;
   onLoadMatches: () => void;
 }
-
-const ZONE_ORDER: Record<ZoneType, number> = {
-  'cl': 0,
-  'cl-qual': 1,
-  'el': 2,
-  'el-qual': 3,
-  'ecl': 4,
-  'ecl-qual': 5,
-  'mid': 6,
-  'rel-playoff': 7,
-  'rel-direct': 8,
-};
 
 export function LeagueCard({
   data,
@@ -32,25 +21,21 @@ export function LeagueCard({
   rows,
   matchesData,
   matchesError,
+  sharedMaxPoints,
   onLoadMatches
 }: LeagueCardProps) {
-  const cardRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const tableBodyRef = useRef<HTMLDivElement>(null);
-  const animatedRef = useRef(false);
   const scrollStartedRef = useRef(false);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const [selectedTeamIds, setSelectedTeamIds] = useState<Set<number>>(() => new Set());
 
   const [hoveredTeamId, setHoveredTeamId] = useState<number | null>(null);
-  // Undefined allows the opening preview. Null means scrolling has cleared it.
-  const [scrollTeamId, setScrollTeamId] = useState<number | null>();
+  const [scrollTeamId, setScrollTeamId] = useState<number | null>(null);
   const chartReady = Boolean(matchesData);
   const leagueLeaderId = data.standings.find(row => row.position === 1)?.team.id ?? null;
-  const previewTeamId = hoveredTeamId ?? (scrollTeamId === undefined
-    ? (selectedTeamIds.size === 0 ? leagueLeaderId : null)
-    : scrollTeamId);
+  const previewTeamId = hoveredTeamId ?? scrollTeamId
+    ?? (selectedTeamIds.size === 0 ? leagueLeaderId : null);
 
   const toggleTeam = (teamId: number) => {
     setHoveredTeamId(null);
@@ -63,32 +48,6 @@ export function LeagueCard({
   };
 
   const clearTeams = () => setSelectedTeamIds(new Set());
-
-  useEffect(() => {
-    if (!cardRef.current || reducedMotion) return;
-
-    const badges = Array.from(cardRef.current.querySelectorAll<HTMLElement>('.rank-badge'));
-    if (animatedRef.current) {
-      badges.forEach(badge => badge.classList.add('is-lit'));
-      return;
-    }
-
-    const isChampionsLeague = data.league.code === 'CL';
-    if (!isChampionsLeague) {
-      badges.sort((a, b) => {
-        const za = ZONE_ORDER[a.dataset.zone as ZoneType] ?? 6;
-        const zb = ZONE_ORDER[b.dataset.zone as ZoneType] ?? 6;
-        return za - zb || Number(a.dataset.idx) - Number(b.dataset.idx);
-      });
-    }
-
-    const timers = badges.map((badge, index) => window.setTimeout(() => {
-      badge.classList.add('is-lit');
-      if (index === badges.length - 1) animatedRef.current = true;
-    }, isChampionsLeague ? Math.floor(index / 4) * 60 : index * 25));
-
-    return () => timers.forEach(timer => window.clearTimeout(timer));
-  }, [data.league.code, reducedMotion, rows]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -104,7 +63,7 @@ export function LeagueCard({
       frame = 0;
       if (!mobile.matches) {
         scrollStartedRef.current = false;
-        setScrollTeamId(undefined);
+        setScrollTeamId(null);
         return;
       }
       if (!scrollStartedRef.current || !header) return;
@@ -113,7 +72,7 @@ export function LeagueCard({
       const stickyTop = Number.parseFloat(window.getComputedStyle(header).top) || 0;
       const isPinned = Math.abs(bounds.top - stickyTop) <= 1;
       if (!isPinned) {
-        setScrollTeamId(previous => bounds.top < stickyTop - 1 || previous !== undefined ? null : undefined);
+        setScrollTeamId(null);
         return;
       }
 
@@ -152,9 +111,22 @@ export function LeagueCard({
     };
   }, [chartReady, rows]);
 
+  const tableHeader = (
+    <div className="table-header">
+      <div className="col-rank"></div>
+      <div className="col-team">TEAM</div>
+      <div className="col-stat" title="Matches played">MP</div>
+      <div className="col-stat">W</div>
+      <div className="col-stat">D</div>
+      <div className="col-stat">L</div>
+      <div className="col-vd">GD</div>
+      <div className="col-stat">PTS</div>
+      <div className="col-form">FORM</div>
+    </div>
+  );
+
   return (
     <article
-      ref={cardRef}
       className={isIntro ? 'league-card league-card--intro' : 'league-card'}
       data-league={data.league.code.toLowerCase().replace(' ', '-')}
     >
@@ -163,35 +135,51 @@ export function LeagueCard({
           <div className="card-league-title">
             <span>{data.league.name}</span>
           </div>
+          {chartReady && (
+            <div className="chart-selection" data-empty={selectedTeamIds.size === 0}>
+              <span role="status">{selectedTeamIds.size} selected</span>
+              <button
+                type="button"
+                className="clear-all"
+                disabled={selectedTeamIds.size === 0}
+                onClick={clearTeams}
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </div>
 
         <ChartCard
           league={data}
           matchesData={matchesData}
+          sharedMaxPoints={sharedMaxPoints}
           matchesError={matchesError}
           onLoadMatches={onLoadMatches}
           selectedTeamIds={selectedTeamIds}
           hoveredTeamId={previewTeamId}
           onTeamHover={setHoveredTeamId}
           onTeamSelect={toggleTeam}
-          onClearTeams={clearTeams}
         />
 
-        <div className="table-header">
-          <div className="col-rank"></div>
-          <div className="col-team">TEAM</div>
-          <div className="col-stat">W</div>
-          <div className="col-stat">D</div>
-          <div className="col-stat">L</div>
-          <div className="col-vd">GD</div>
-          <div className="col-stat">PTS</div>
-          <div className="col-form">FORM</div>
-        </div>
+        {tableHeader}
       </div>
-      <div ref={tableBodyRef} className="table-body">
-        {rows.map((row, idx) => {
+      <div
+        ref={tableBodyRef}
+        className="table-body"
+        onPointerOver={event => {
+          if (!chartReady || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+          const row = event.target.closest<HTMLElement>('.table-row[data-team-id]');
+          const teamId = row?.dataset.teamId;
+          setHoveredTeamId(teamId === undefined ? null : Number(teamId));
+        }}
+        onPointerLeave={event => {
+          if (event.pointerType === 'mouse') setHoveredTeamId(null);
+        }}
+      >
+        {tableHeader}
+        {rows.map(row => {
           const zone = getZoneForPosition(data.league.code, row.position);
-          const badgeClass = reducedMotion ? 'rank-badge is-lit' : 'rank-badge';
           const chips = row.form ? row.form.split('').map((f, i) =>
             <span key={`${f}-${i}`} className={`form-chip form-chip--${f}`}>{f}</span>
           ) : [];
@@ -207,9 +195,8 @@ export function LeagueCard({
             >
               <div className="col-rank">
                 <span
-                  className={badgeClass}
+                  className="rank-badge"
                   data-zone={zone}
-                  data-idx={idx}
                 >
                   {row.position}
                 </span>
@@ -217,6 +204,7 @@ export function LeagueCard({
               <div className="club-cell">
                 <span className="team-name">{row.team.name}</span>
               </div>
+              <div className="col-stat stat-cell">{row.played}</div>
               <div className="col-stat stat-cell">{row.won}</div>
               <div className="col-stat stat-cell">{row.draw}</div>
               <div className="col-stat stat-cell">{row.lost}</div>
@@ -230,12 +218,6 @@ export function LeagueCard({
                   aria-label={`Highlight ${row.team.name}`}
                   aria-pressed={selectedTeamIds.has(row.team.id)}
                   style={{ '--team-color': getTeamColor(data.league.code, row.team.name) || '#eab308' } as React.CSSProperties}
-                  onPointerEnter={event => {
-                    if (event.pointerType === 'mouse') setHoveredTeamId(row.team.id);
-                  }}
-                  onPointerLeave={event => {
-                    if (event.pointerType === 'mouse') setHoveredTeamId(null);
-                  }}
                   onClick={() => toggleTeam(row.team.id)}
                 />
               )}

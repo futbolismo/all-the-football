@@ -8,10 +8,10 @@ interface ChartCardProps {
   league: LeagueStandings;
   matchesData: LeagueMatchesResponse | undefined;
   matchesError?: string;
+  sharedMaxPoints?: number;
   onLoadMatches: () => void;
   selectedTeamIds: ReadonlySet<number>;
   onTeamSelect: (teamId: number) => void;
-  onClearTeams: () => void;
   hoveredTeamId: number | null;
   onTeamHover: (teamId: number | null) => void;
 }
@@ -20,10 +20,10 @@ export function ChartCard({
   league,
   matchesData,
   matchesError,
+  sharedMaxPoints,
   onLoadMatches,
   selectedTeamIds,
   onTeamSelect,
-  onClearTeams,
   hoveredTeamId,
   onTeamHover,
 }: ChartCardProps) {
@@ -60,28 +60,16 @@ export function ChartCard({
       )}
 
       {matchesData && (
-        <>
-          <div className="chart-main">
-            <RollingPointsChart
-              data={matchesData}
-              leagueCode={code}
-              highlightTeams={highlightTeams}
-              onHighlightChange={team => onTeamHover(team?.id ?? null)}
-              onTeamSelect={onTeamSelect}
-            />
-          </div>
-          <div className="chart-selection">
-            <span role="status">{selectedTeamIds.size} selected</span>
-            <button
-              type="button"
-              className="clear-all"
-              disabled={selectedTeamIds.size === 0}
-              onClick={onClearTeams}
-            >
-              Clear all
-            </button>
-          </div>
-        </>
+        <div className="chart-main">
+          <RollingPointsChart
+            data={matchesData}
+            leagueCode={code}
+            sharedMaxPoints={sharedMaxPoints}
+            highlightTeams={highlightTeams}
+            onHighlightChange={team => onTeamHover(team?.id ?? null)}
+            onTeamSelect={onTeamSelect}
+          />
+        </div>
       )}
     </section>
   );

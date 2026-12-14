@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAllStandings, fetchLeagueMatches, type LeagueMatchesResponse } from './api';
 import { LeagueCard } from './components/LeagueCard';
 import type { AllStandingsResponse } from './types';
@@ -49,9 +49,9 @@ function App() {
         if (!active) return;
 
         setData(result);
-        for (const { league } of result.leagues) {
+        for (const { league, season } of result.leagues) {
           if (LEAGUE_ORDER.includes(league.code)) {
-            void loadLeagueMatches(league.code, result.season);
+            void loadLeagueMatches(league.code, season ?? result.season);
           }
         }
       } catch (err) {
@@ -66,6 +66,17 @@ function App() {
     void loadData();
     return () => { active = false; };
   }, [loadLeagueMatches]);
+
+  const domesticMaxPoints = useMemo(() => {
+    let maximum = 0;
+    for (const [code, { teamMatches }] of Object.entries(matchesData)) {
+      if (code === 'CL') continue;
+      for (const matches of Object.values(teamMatches)) {
+        maximum = Math.max(maximum, matches.at(-1)?.cumulativePoints ?? 0);
+      }
+    }
+    return maximum || undefined;
+  }, [matchesData]);
 
   if (loading) {
     return (
@@ -171,8 +182,9 @@ function App() {
               isIntro={isIntro}
               rows={rows}
               matchesData={matchesData[league.league.code]}
+              sharedMaxPoints={league.league.code === 'CL' ? undefined : domesticMaxPoints}
               matchesError={matchesErrors[league.league.code]}
-              onLoadMatches={() => { if (data) void loadLeagueMatches(league.league.code, data.season); }}
+              onLoadMatches={() => { if (data) void loadLeagueMatches(league.league.code, league.season ?? data.season); }}
             />
           ))}
         </div>

@@ -15,13 +15,14 @@ export interface HighlightTeam {
 interface RollingPointsChartProps {
   data: LeagueMatchesResponse | null;
   leagueCode: string;
+  sharedMaxPoints?: number;
   highlightTeams?: HighlightTeam[];
   onHighlightChange?: (team: HighlightTeam | null) => void;
   onTeamSelect?: (teamId: number) => void;
 }
 
 const DEFAULT_TEAM_COLOR = '#444';
-const MARGIN = { top: 20, right: 12, bottom: 40, left: 28 };
+const MARGIN = { top: 20, right: 12, bottom: 26 };
 
 interface ProcessedTeam {
   id: number;
@@ -38,6 +39,7 @@ interface ProcessedTeam {
 export function RollingPointsChart({
   data,
   leagueCode,
+  sharedMaxPoints,
   highlightTeams = [],
   onHighlightChange,
   onTeamSelect,
@@ -45,7 +47,7 @@ export function RollingPointsChart({
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0, compactLabels: false });
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0, isMobile: false });
 
   // Responsive dimensions via ResizeObserver
   useEffect(() => {
@@ -55,7 +57,7 @@ export function RollingPointsChart({
     const mobile = window.matchMedia('(max-width: 760px)');
     const updateDimensions = () => {
       const rect = container.getBoundingClientRect();
-      setDimensions({ width: rect.width, height: rect.height, compactLabels: mobile.matches });
+      setDimensions({ width: rect.width, height: rect.height, isMobile: mobile.matches });
     };
 
     updateDimensions();
@@ -68,7 +70,7 @@ export function RollingPointsChart({
     };
   }, []);
 
-  const innerWidth = dimensions.width - MARGIN.left - MARGIN.right;
+  const innerWidth = dimensions.width - MARGIN.right;
   const innerHeight = dimensions.height - MARGIN.top - MARGIN.bottom;
 
   const highlightMap = useMemo(() => {
@@ -109,7 +111,23 @@ export function RollingPointsChart({
     [processedData],
   );
 
+  const latestMatchday = useMemo(() => {
+    const roundCounts = d3.rollup(
+      processedData.flatMap(team => team.matches),
+      matches => matches.length,
+      match => match.matchday,
+    );
+    // Each fixture appears for both clubs. A half-played round has results
+    // for at least half the teams, unlike a handful of early fixtures.
+    const halfway = Math.ceil(processedData.length / 2);
+    const underway = Array.from(roundCounts)
+      .filter(([, count]) => count >= halfway)
+      .map(([matchday]) => matchday);
+    return d3.max(underway) ?? d3.min(roundCounts.keys()) ?? 0;
+  }, [processedData]);
+
   const maxPoints = useMemo(() => {
+    if (sharedMaxPoints !== undefined) return sharedMaxPoints;
     let max = 0;
     for (const team of processedData) {
       for (const m of team.matches) {
@@ -117,10 +135,10 @@ export function RollingPointsChart({
       }
     }
     return max || 100;
-  }, [processedData]);
+  }, [processedData, sharedMaxPoints]);
 
   const lastTick = Math.max(maxMatchesPlayed, LEAGUE_ZONES[leagueCode]?.totalMatchdays ?? 0);
-  const matchNumbers = useMemo(() => d3.range(1, lastTick + 1), [lastTick]);
+  const matchNumbers = useMemo(() => d3.range(0, lastTick + 1), [lastTick]);
 
   // Build spatial index for fast nearest-neighbor lookup
   const spatialIndex = useMemo((): Array<{ x: number; y: number; team: ProcessedTeam; match: TeamMatch }> => {
@@ -149,11 +167,11 @@ export function RollingPointsChart({
 
     const g = svg.insert('g', '.hover-overlay')
       .attr('class', 'chart-plot')
-      .attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
+      .attr('transform', `translate(0,${MARGIN.top})`);
 
     // Scales
     const xScale = d3.scaleLinear()
-      .domain([1, Math.max(2, lastTick)])
+      .domain([0, Math.max(1, lastTick)])
       .range([0, innerWidth]);
 
     const yScale = d3.scaleLinear()
@@ -164,29 +182,65 @@ export function RollingPointsChart({
     g.append('g')
       .attr('class', 'grid')
       .selectAll('line')
-      .data(matchNumbers)
+      .data(matchNumbers.slice(1, -1))
       .join('line')
       .attr('x1', d => xScale(d))
       .attr('x2', d => xScale(d))
       .attr('y1', 0)
       .attr('y2', innerHeight)
       .attr('stroke', 'var(--rule-card)')
-      .attr('stroke-width', 0.5)
-      .attr('stroke-dasharray', '2,2');
+      .attr('stroke-width', 0.5);
+
+    const pointTicks = yScale.ticks(6);
 
     // Grid lines - horizontal
     g.append('g')
       .attr('class', 'grid')
       .selectAll('line')
-      .data(yScale.ticks(6))
+      .data(pointTicks)
       .join('line')
       .attr('x1', 0)
       .attr('x2', innerWidth)
       .attr('y1', d => yScale(d))
       .attr('y2', d => yScale(d))
       .attr('stroke', 'var(--rule-card)')
-      .attr('stroke-width', 0.5)
-      .attr('stroke-dasharray', '2,2');
+      .attr('stroke-width', 0.5);
+
+    const tickLabelBaseline = 16;
+    const badgeBottom = tickLabelBaseline + 6;
+    let badgeBounds: { left: number; right: number } | undefined;
+
+    if (latestMatchday > 0) {
+      const latestX = xScale(latestMatchday);
+      const latest = g.append('g').attr('class', 'latest-matchday');
+
+      latest.append('line')
+        .attr('x1', latestX)
+        .attr('x2', latestX)
+        .attr('y1', 0)
+        .attr('y2', innerHeight + badgeBottom - 17)
+        .attr('stroke', 'var(--matchday-marker)')
+        .attr('stroke-width', 1.5);
+
+      const badge = latest.append('g');
+      const badgeBackground = badge.append('rect')
+        .attr('y', -17)
+        .attr('height', 17)
+        .attr('rx', 3)
+        .attr('fill', 'var(--matchday-marker)');
+      const label = badge.append('text')
+        .attr('x', 4)
+        .attr('y', -5)
+        .style('font', '700 10px var(--font-mono)')
+        .attr('fill', 'var(--bg-page)')
+        .text(`MATCHDAY ${latestMatchday}`);
+
+      const badgeWidth = (label.node()?.getComputedTextLength() ?? 0) + 8;
+      const badgeX = Math.max(0, Math.min(latestX - badgeWidth / 2, innerWidth + 3 - badgeWidth));
+      badgeBackground.attr('width', badgeWidth);
+      badge.attr('transform', `translate(${badgeX},${innerHeight + badgeBottom})`);
+      badgeBounds = { left: badgeX, right: badgeX + badgeWidth };
+    }
 
     // Show the full season on the matches-played axis
     const xAxisG = g.append('g')
@@ -194,55 +248,42 @@ export function RollingPointsChart({
       .attr('transform', `translate(0,${innerHeight})`);
 
     xAxisG.selectAll('.tick')
-      .data(matchNumbers.filter(matchNumber => matchNumber % 5 === 0))
+      .data(matchNumbers.filter(matchNumber => matchNumber > 0 && matchNumber % 5 === 0))
       .join('g')
       .attr('class', 'tick')
       .attr('transform', d => `translate(${xScale(d)}, 0)`)
       .each(function(d) {
         const tickG = d3.select(this);
+        const x = xScale(d);
+        const underBadge = badgeBounds && x >= badgeBounds.left && x <= badgeBounds.right;
         tickG.append('line')
           .attr('y1', 0)
-          .attr('y2', 6)
+          .attr('y2', underBadge ? 4 : 6)
           .attr('stroke', 'var(--rule-card)')
           .attr('stroke-width', 1);
-        tickG.append('text')
-          .attr('y', 16)
+        const tickLabel = tickG.append('text')
+          .attr('y', tickLabelBaseline)
           .attr('text-anchor', 'middle')
           .style('font', '9px var(--font-mono)')
           .style('fill', 'var(--ink-muted)')
           .style('font-weight', '500')
           .text(d);
+        const halfWidth = (tickLabel.node()?.getComputedTextLength() ?? 0) / 2;
+        if (badgeBounds && x + halfWidth + 2 > badgeBounds.left && x - halfWidth - 2 < badgeBounds.right) {
+          tickLabel.remove();
+        }
       });
-
-    // Y-axis
-    const yAxis = d3.axisLeft(yScale)
-      .ticks(6)
-      .tickFormat(d3.format('d'))
-      .tickSize(-innerWidth)
-      .tickPadding(8);
 
     g.append('g')
       .attr('class', 'y-axis')
-      .call(yAxis)
       .selectAll('text')
-      .style('font', '11px var(--font-mono)')
-      .style('fill', 'var(--ink-muted)')
-      .style('font-weight', '500');
-
-    g.select('.y-axis .domain').remove();
-    g.select('.y-axis').selectAll('line').attr('stroke', 'var(--rule-card)');
-
-    // Axis labels
-    g.append('text')
-      .attr('class', 'axis-label')
-      .attr('x', innerWidth)
-      .attr('y', innerHeight + 32)
-      .attr('text-anchor', 'end')
-      .style('font', '11px var(--font-mono)')
-      .style('fill', 'var(--ink-muted)')
-      .style('text-transform', 'uppercase')
-      .style('letter-spacing', '0.5px')
-      .text('Matchday →');
+      .data(pointTicks.filter(points => points > 0))
+      .join('text')
+      .attr('x', 4)
+      .attr('y', points => yScale(points) - 4)
+      .style('font', '500 11px var(--font-mono)')
+      .attr('fill', 'var(--ink-muted)')
+      .text(d3.format('d'));
 
     const highlightedTeams = processedData.filter(team => team.highlight);
 
@@ -262,8 +303,8 @@ export function RollingPointsChart({
           winStreak = match.points === 3 ? winStreak + 1 : 0;
           const extraWins = Math.max(0, winStreak - 1);
           return {
-            x1: xScale(Math.max(1, index)),
-            y1: yScale(team.matches[index - 1]?.cumulativePoints ?? match.cumulativePoints),
+            x1: xScale(index),
+            y1: yScale(team.matches[index - 1]?.cumulativePoints ?? 0),
             x2: xScale(index + 1),
             y2: yScale(match.cumulativePoints),
             width: baseWidth + Math.min(extraWins, 8) * 1.25,
@@ -271,7 +312,7 @@ export function RollingPointsChart({
         });
 
         d3.select(this).selectAll('line')
-          .data(segments.length === 1 ? segments : segments.slice(1))
+          .data(segments)
           .join('line')
           .attr('x1', segment => segment.x1)
           .attr('y1', segment => segment.y1)
@@ -283,7 +324,7 @@ export function RollingPointsChart({
       .filter(team => Boolean(team.highlight))
       .raise();
 
-    if (!dimensions.compactLabels) {
+    if (!dimensions.isMobile) {
       highlightedTeams.forEach(team => {
         const teamG = g.append('g').attr('class', `team-markers team-${team.id}`);
 
@@ -347,7 +388,7 @@ export function RollingPointsChart({
       .attr('stroke-linejoin', 'round')
       .text(({ team, rank, lastMatch }) => {
         const shortName = getShortTeamName(team.name, team.shortName, team.tla);
-        const label = dimensions.compactLabels && rank ? `${rank}. ${shortName}` : team.label;
+        const label = rank ? `${rank}. ${shortName}` : shortName;
         return `${label} ${lastMatch.cumulativePoints}`;
       })
       .attr('x', function (d) {
@@ -358,8 +399,7 @@ export function RollingPointsChart({
         return Math.max(0, d.x - gap - labelWidth);
       });
 
-    const tooltipElement = tooltipRef.current;
-    const tooltip = d3.select(tooltipElement);
+    const tooltip = d3.select(tooltipRef.current);
     const matchday = tooltip.select('.chart-tooltip-matchday');
     const venue = tooltip.select('.chart-tooltip-venue');
     const homeTeam = tooltip.select('.chart-tooltip-home');
@@ -374,15 +414,15 @@ export function RollingPointsChart({
       .data([null])
       .join('rect')
       .attr('class', 'hover-overlay')
-      .attr('x', MARGIN.left)
+      .attr('x', 0)
       .attr('y', MARGIN.top)
       .attr('width', innerWidth)
       .attr('height', innerHeight)
       .attr('fill', 'none')
-      .attr('pointer-events', dimensions.compactLabels ? 'none' : 'all')
-      .style('cursor', dimensions.compactLabels ? 'auto' : 'crosshair');
+      .attr('pointer-events', dimensions.isMobile ? 'none' : 'all')
+      .style('cursor', dimensions.isMobile ? 'auto' : 'crosshair');
 
-    if (dimensions.compactLabels) {
+    if (dimensions.isMobile) {
       overlay.on('mousemove mouseleave click', null);
       tooltip.classed('is-visible', false);
       return;
@@ -431,7 +471,9 @@ export function RollingPointsChart({
 
         if (nearest && minDist < 2.5) {
           const { team, match } = nearest;
-          matchday.text(`Matchday ${match.matchday}`);
+          matchday.text(nearest.x === match.matchday
+            ? `Match ${nearest.x}`
+            : `Match ${nearest.x} · Round ${match.matchday}`);
           venue.text(match.home ? 'Home' : 'Away');
           homeTeam.text(match.home ? team.name : match.opponentName).classed('is-tracked', match.home);
           awayTeam.text(match.home ? match.opponentName : team.name).classed('is-tracked', !match.home);
@@ -447,17 +489,6 @@ export function RollingPointsChart({
             .text(result => result);
           totalPoints.text(`${match.cumulativePoints} pts`);
           tooltip.style('--tooltip-accent', team.color).classed('is-visible', true);
-
-          const x = MARGIN.left + xScale(nearest.x);
-          const y = MARGIN.top + yScale(match.cumulativePoints);
-          const width = tooltipElement?.offsetWidth ?? 0;
-          const height = tooltipElement?.offsetHeight ?? 0;
-          const gap = 12;
-          const left = x + gap + width <= dimensions.width ? x + gap : x - gap - width;
-          const top = y - height / 2;
-          tooltip
-            .style('left', `${Math.max(0, Math.min(left, dimensions.width - width))}px`)
-            .style('top', `${Math.max(0, Math.min(top, dimensions.height - height))}px`);
 
           g.selectAll<SVGCircleElement, TeamMatch>('.match-marker')
             .attr('stroke', marker => marker === match ? 'var(--ink-primary)' : 'var(--bg-page)')
@@ -485,7 +516,7 @@ export function RollingPointsChart({
       onHighlightChange?.(null);
     }
 
-  }, [processedData, lastTick, maxPoints, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex]);
+  }, [processedData, lastTick, latestMatchday, maxPoints, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex]);
 
   if (!data) {
     return (
@@ -509,7 +540,11 @@ export function RollingPointsChart({
         preserveAspectRatio="none"
         style={{ display: 'block', width: '100%', height: '100%' }}
       />
-      <div ref={tooltipRef} className="chart-tooltip">
+      <div
+        ref={tooltipRef}
+        className="chart-tooltip"
+        style={{ top: MARGIN.top, left: 28 }}
+      >
         <div className="chart-tooltip-header">
           <span className="chart-tooltip-matchday" />
           <span className="chart-tooltip-venue" />
