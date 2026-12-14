@@ -4,6 +4,7 @@
     "module": "ESNext",
     "lib": ["ES2022"],
     "moduleResolution": "bundler",
+    "allowJs": true,
     "strict": true,
     "jsx": "react-jsx",
     "types": ["@cloudflare/workers-types"],

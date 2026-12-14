@@ -1,12 +1,11 @@
-import { Hono } from 'hono';
+import { UPDATE_FORM } from './form.mjs';
 
 type Bindings = {
   DB: D1Database;
   FOOTBALL_API_KEY?: string;
   FOOTBALL_API_BASE: string;
+  COLLECT_TOKEN?: string;
 };
-
-const app = new Hono<{ Bindings: Bindings }>();
 
 // Target leagues to collect (free tier covers these major leagues)
 const TARGET_LEAGUES = [
@@ -58,25 +57,26 @@ async function fetchFromAPI(env: Bindings, endpoint: string): Promise<any> {
   return response.json();
 }
 
-// Get last update time for a league (for incremental updates)
-async function getLastUpdate(db: D1Database, leagueId: number): Promise<string | null> {
-  const result = await db.prepare(`
-    SELECT last_update FROM league_updates WHERE league_id = ?
-  `).bind(leagueId).first<{ last_update: string }>();
-  return result?.last_update || null;
+interface LeagueUpdate {
+  last_update: string;
+  season: number | null;
 }
 
-// Record the update time for a league
-async function recordUpdate(db: D1Database, leagueId: number) {
-  await db.prepare(`
-    INSERT INTO league_updates (league_id, last_update)
-    VALUES (?, datetime('now'))
-    ON CONFLICT(league_id) DO UPDATE SET last_update = datetime('now')
-  `).bind(leagueId).run();
+function recordUpdate(db: D1Database, leagueId: number, season: number, startedAt: string) {
+  return db.prepare(`
+    INSERT INTO league_updates (league_id, last_update, season)
+    VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?)
+    ON CONFLICT(league_id) DO UPDATE SET
+      last_update = CASE
+        WHEN julianday(league_updates.last_update) > julianday(?) THEN NULL
+        ELSE excluded.last_update
+      END,
+      season = excluded.season
+  `).bind(leagueId, season, startedAt);
 }
 
-async function upsertLeague(db: D1Database, league: any) {
-  await db.prepare(`
+function upsertLeague(db: D1Database, league: any) {
+  return db.prepare(`
     INSERT INTO leagues (id, name, code, country, logo_url, type)
     VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(code) DO UPDATE SET
@@ -92,11 +92,11 @@ async function upsertLeague(db: D1Database, league: any) {
     league.area?.name || null,
     league.emblem || null,
     league.type || null
-  ).run();
+  );
 }
 
-async function upsertTeam(db: D1Database, team: any, leagueId: number) {
-  await db.prepare(`
+function upsertTeam(db: D1Database, team: any, leagueId: number) {
+  return db.prepare(`
     INSERT INTO teams (id, name, short_name, tla, crest_url, address, website, founded, club_colors, venue, league_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
@@ -123,16 +123,16 @@ async function upsertTeam(db: D1Database, team: any, leagueId: number) {
     team.clubColors || null,
     team.venue || null,
     leagueId
-  ).run();
+  );
 }
 
-async function upsertMatch(db: D1Database, match: any, leagueId: number) {
-  const score = match.score?.fullTime || {};
-  const scoreHT = match.score?.halfTime || {};
+function upsertMatch(db: D1Database, match: ProviderMatch, leagueId: number, season: number) {
+  const score = match.score?.fullTime;
+  const scoreHT = match.score?.halfTime;
 
-  await db.prepare(`
-    INSERT INTO matches (id, utc_date, status, matchday, stage, home_team_id, away_team_id, league_id, home_score, away_score, home_score_ht, away_score_ht, winner)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  return db.prepare(`
+    INSERT INTO matches (id, utc_date, status, matchday, stage, home_team_id, away_team_id, league_id, home_score, away_score, home_score_ht, away_score_ht, winner, season)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       utc_date = excluded.utc_date,
       status = excluded.status,
@@ -146,6 +146,7 @@ async function upsertMatch(db: D1Database, match: any, leagueId: number) {
       home_score_ht = excluded.home_score_ht,
       away_score_ht = excluded.away_score_ht,
       winner = excluded.winner,
+      season = excluded.season,
       updated_at = CURRENT_TIMESTAMP
   `).bind(
     match.id,
@@ -156,47 +157,46 @@ async function upsertMatch(db: D1Database, match: any, leagueId: number) {
     match.homeTeam?.id,
     match.awayTeam?.id,
     leagueId,
-    score.home ?? null,
-    score.away ?? null,
-    scoreHT.home ?? null,
-    scoreHT.away ?? null,
-    match.score?.winner || null
-  ).run();
+    score?.home ?? null,
+    score?.away ?? null,
+    scoreHT?.home ?? null,
+    scoreHT?.away ?? null,
+    match.score?.winner || null,
+    season
+  );
 }
 
-async function upsertStandings(db: D1Database, standings: any[], leagueId: number, season: number) {
-  for (const standing of standings) {
-    await db.prepare(`
-      INSERT INTO standings (league_id, team_id, season, position, played, won, draw, lost, points, goals_for, goals_against, goal_difference, form)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(league_id, team_id, season) DO UPDATE SET
-        position = excluded.position,
-        played = excluded.played,
-        won = excluded.won,
-        draw = excluded.draw,
-        lost = excluded.lost,
-        points = excluded.points,
-        goals_for = excluded.goals_for,
-        goals_against = excluded.goals_against,
-        goal_difference = excluded.goal_difference,
-        form = excluded.form,
-        updated_at = CURRENT_TIMESTAMP
-    `).bind(
-      leagueId,
-      standing.team?.id,
-      season,
-      standing.position,
-      standing.playedGames,
-      standing.won,
-      standing.draw,
-      standing.lost,
-      standing.points,
-      standing.goalsFor,
-      standing.goalsAgainst,
-      standing.goalDifference,
-      standing.form || null
-    ).run();
-  }
+function upsertStanding(db: D1Database, standing: ProviderStanding, leagueId: number, season: number) {
+  return db.prepare(`
+    INSERT INTO standings (league_id, team_id, season, position, played, won, draw, lost, points, goals_for, goals_against, goal_difference, form)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(league_id, team_id, season) DO UPDATE SET
+      position = excluded.position,
+      played = excluded.played,
+      won = excluded.won,
+      draw = excluded.draw,
+      lost = excluded.lost,
+      points = excluded.points,
+      goals_for = excluded.goals_for,
+      goals_against = excluded.goals_against,
+      goal_difference = excluded.goal_difference,
+      form = excluded.form,
+      updated_at = CURRENT_TIMESTAMP
+  `).bind(
+    leagueId,
+    standing.team?.id,
+    season,
+    standing.position,
+    standing.playedGames,
+    standing.won,
+    standing.draw,
+    standing.lost,
+    standing.points,
+    standing.goalsFor,
+    standing.goalsAgainst,
+    standing.goalDifference,
+    standing.form || null
+  );
 }
 
 interface LeagueRecord { id: number; name: string; code: string; }
@@ -224,154 +224,161 @@ interface ChartMatch {
   ga: number;
 }
 
-interface TeamRow { id: number; }
 interface MatchRow { home_team_id: number; away_team_id: number; winner: string; }
+interface ProviderStanding {
+  team: { id: number };
+  position: number;
+  playedGames: number;
+  won: number;
+  draw: number;
+  lost: number;
+  points: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  form?: string | null;
+}
+interface ProviderMatch {
+  id: number;
+  utcDate: string;
+  status: string;
+  matchday: number | null;
+  stage: string | null;
+  homeTeam: { id: number | null };
+  awayTeam: { id: number | null };
+  score?: {
+    winner?: string | null;
+    fullTime?: { home: number | null; away: number | null };
+    halfTime?: { home: number | null; away: number | null };
+  };
+}
 
-async function computeAndUpdateForm(db: D1Database, leagueId: number, season: number) {
-  // Get all teams in this league with their IDs
-  const teamsResult = await db.prepare(`
-    SELECT id FROM teams WHERE league_id = ?
-  `).bind(leagueId).all<TeamRow>();
+function getStandingsTable(payload: {
+  standings?: Array<{ type: string; stage?: string; table?: ProviderStanding[] }>;
+}, leagueCode: string): ProviderStanding[] {
+  const table = payload.standings?.find(group => group.type === 'TOTAL'
+    && (leagueCode !== 'CL' || group.stage === 'LEAGUE_STAGE'))?.table;
+  if (!table?.length) throw new Error(`No standings available for ${leagueCode}`);
+  return table;
+}
 
-  for (const team of teamsResult.results) {
-    const teamId = team.id;
-
-    // Get last 5 finished matches for this team (home or away)
-    const matchesResult = await db.prepare(`
-      SELECT m.id, m.home_team_id, m.away_team_id, m.home_score, m.away_score, m.winner, m.utc_date
-      FROM matches m
-      WHERE (m.home_team_id = ? OR m.away_team_id = ?)
-        AND m.status = 'FINISHED'
-        AND m.league_id = ?
-      ORDER BY m.utc_date DESC
-      LIMIT 5
-    `).bind(teamId, teamId, leagueId).all<MatchRow>();
-
-    let form = '';
-    for (const match of matchesResult.results) {
-      if (match.winner === 'HOME_TEAM') {
-        form += match.home_team_id === teamId ? 'W' : 'L';
-      } else if (match.winner === 'AWAY_TEAM') {
-        form += match.away_team_id === teamId ? 'W' : 'L';
-      } else if (match.winner === 'DRAW') {
-        form += 'D';
-      }
-    }
-
-    // Update standings with computed form (newest first, so reverse to show oldest→newest)
-    if (form) {
-      await db.prepare(`
-        UPDATE standings
-        SET form = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE league_id = ? AND team_id = ? AND season = ?
-      `).bind(form.split('').reverse().join(''), leagueId, teamId, season).run();
-    }
+function standingsMatchFixtures(
+  table: ProviderStanding[],
+  fixtures: Iterable<{ home: number; away: number }>,
+) {
+  const counts = new Map<number, number>();
+  for (const { home, away } of fixtures) {
+    counts.set(home, (counts.get(home) ?? 0) + 1);
+    counts.set(away, (counts.get(away) ?? 0) + 1);
   }
+  return table.every(row => (counts.get(row.team.id) ?? 0) === row.playedGames);
 }
 
 async function collectLeagueData(env: Bindings, leagueCode: string, forceFull = false) {
-  console.log(`\n📊 [${leagueCode}] Starting ${forceFull ? 'full' : 'incremental'} collection...`);
+  const startedAt = new Date().toISOString();
+  const { DB } = env;
+  const league = await fetchFromAPI(env, `/competitions/${leagueCode}`);
+  const leagueId: number = league.id;
+  const season = Number(league.currentSeason?.startDate?.slice(0, 4));
+  if (!Number.isInteger(season) || season < 1900) {
+    throw new Error(`Missing season start date for ${leagueCode}`);
+  }
 
-  // Fetch league info
-  console.log(`  📡 Fetching league info...`);
-  const leagueData = await fetchFromAPI(env, `/competitions/${leagueCode}`);
-  await upsertLeague(env.DB, leagueData);
-  const leagueId = leagueData.id;
-  console.log(`  ✅ League: ${leagueData.name} (ID: ${leagueId})`);
+  const teamData = await fetchFromAPI(env, `/competitions/${leagueCode}/teams?season=${season}`);
+  const standingsEndpoint = `/competitions/${leagueCode}/standings?season=${season}`;
+  let table = getStandingsTable(await fetchFromAPI(env, standingsEndpoint), leagueCode);
 
-  // Fetch teams
-  console.log(`  📡 Fetching teams...`);
-  const teamsData = await fetchFromAPI(env, `/competitions/${leagueCode}/teams`);
-  console.log(`  📥 Upserting ${teamsData.teams.length} teams...`);
-  for (const team of teamsData.teams) {
-    try {
-      await upsertTeam(env.DB, team, leagueId);
-    } catch (err) {
-      console.error(`    ❌ Failed to upsert team ${team.id} (${team.name}):`, err);
-      throw err;
+  const update = forceFull ? null : await DB.prepare(`
+    SELECT strftime('%Y-%m-%dT%H:%M:%fZ', last_update) AS last_update, season
+    FROM league_updates WHERE league_id = ?
+  `).bind(leagueId).first<LeagueUpdate>();
+
+  const matchesEndpoint = `/competitions/${leagueCode}/matches?season=${season}`;
+  const isIncremental = update?.season === season;
+  let endpoint = matchesEndpoint;
+  if (isIncremental) {
+    const from = new Date(update.last_update);
+    from.setUTCDate(from.getUTCDate() - 1);
+    const to = new Date(startedAt);
+    to.setUTCDate(to.getUTCDate() + 1); // dateTo is exclusive
+    endpoint += `&dateFrom=${from.toISOString().slice(0, 10)}&dateTo=${to.toISOString().slice(0, 10)}`;
+  }
+
+  const existing = isIncremental ? (await DB.prepare(`
+    SELECT id, home_team_id, away_team_id FROM matches
+    WHERE league_id = ? AND season = ? AND status = 'FINISHED'
+      AND matchday IS NOT NULL AND home_score IS NOT NULL AND away_score IS NOT NULL
+      AND (? <> 'CL' OR stage = 'LEAGUE_STAGE')
+  `).bind(leagueId, season, leagueCode).all<{
+    id: number; home_team_id: number; away_team_id: number;
+  }>()).results : [];
+
+  function completedFixtures(matches: ProviderMatch[], incremental: boolean) {
+    const result = new Map<number, { home: number; away: number }>();
+    if (incremental) {
+      for (const match of existing) {
+        result.set(match.id, { home: match.home_team_id, away: match.away_team_id });
+      }
+    }
+    for (const match of matches) {
+      result.delete(match.id);
+      const home = match.homeTeam?.id;
+      const away = match.awayTeam?.id;
+      if (home != null && away != null && match.status === 'FINISHED' && match.matchday != null
+        && match.score?.fullTime?.home != null && match.score?.fullTime?.away != null
+        && (leagueCode !== 'CL' || match.stage === 'LEAGUE_STAGE')) {
+        result.set(match.id, { home, away });
+      }
+    }
+    return result;
+  }
+
+  let { matches }: { matches: ProviderMatch[] } = await fetchFromAPI(env, endpoint);
+  let incremental = isIncremental;
+  let finished = completedFixtures(matches, incremental);
+  if (incremental && !standingsMatchFixtures(table, finished.values())) {
+    ({ matches } = await fetchFromAPI(env, matchesEndpoint));
+    incremental = false;
+    finished = completedFixtures(matches, false);
+  }
+  if (!standingsMatchFixtures(table, finished.values())) {
+    table = getStandingsTable(await fetchFromAPI(env, standingsEndpoint), leagueCode);
+    if (!standingsMatchFixtures(table, finished.values())) {
+      throw new Error(`Standings and finished fixtures disagree for ${leagueCode} ${season}`);
     }
   }
-  console.log(`  ✅ Teams done`);
 
-  // Get last update time for incremental match fetching
-  console.log(`  📅 Getting last update time...`);
-  let lastUpdate: string | null = null;
-  if (!forceFull) {
-    try {
-      lastUpdate = await getLastUpdate(env.DB, leagueId);
-    } catch (err) {
-      console.error(`  ❌ Failed to get last update:`, err);
-      throw err;
-    }
+  const statements = [
+    upsertLeague(DB, league),
+    ...teamData.teams.map((team: any) => upsertTeam(DB, team, leagueId)),
+  ];
+  if (!incremental) {
+    // Replace the season's stored fixtures as one snapshot.
+    statements.push(DB.prepare('DELETE FROM matches WHERE league_id = ? AND season = ?')
+      .bind(leagueId, season));
   }
-  console.log(`  📅 Last update: ${lastUpdate || 'never (full sync)'}`);
+  statements.push(
+    ...matches.filter(match => match.homeTeam?.id != null && match.awayTeam?.id != null)
+      .map(match => upsertMatch(DB, match, leagueId, season)),
+    DB.prepare('DELETE FROM standings WHERE league_id = ? AND season = ?').bind(leagueId, season),
+    ...table.map(row => upsertStanding(DB, row, leagueId, season)),
+    DB.prepare(UPDATE_FORM).bind(leagueId, season, leagueCode),
+    recordUpdate(DB, leagueId, season, startedAt),
+  );
+  // D1 applies the batch atomically. The final statement rejects stale concurrent syncs.
+  await DB.batch(statements);
+  console.log(`Collected ${leagueCode} ${season}: ${matches.length} fixtures, ${table.length} teams`);
+}
 
-  // Fetch matches - incremental if we have a last update
-  console.log(`  📡 Fetching matches...`);
-  let matchesEndpoint = `/competitions/${leagueCode}/matches?status=SCHEDULED,LIVE,FINISHED`;
-  if (lastUpdate && !forceFull) {
-    const fromDate = new Date(lastUpdate);
-    fromDate.setDate(fromDate.getDate() - 1); // 1 day overlap for safety
-    const dateFrom = fromDate.toISOString().split('T')[0];
-    const dateTo = new Date().toISOString().split('T')[0]; // today
-    matchesEndpoint += `&dateFrom=${dateFrom}&dateTo=${dateTo}`;
-    console.log(`  📅 Incremental fetch from ${dateFrom} to ${dateTo}`);
-  }
+function getRequestedSeason(url: URL) {
+  const requested = url.searchParams.get('season');
+  if (requested === null) return undefined;
+  return /^\d{4}$/.test(requested) ? Number(requested) : null;
+}
 
-  const matchesData = await fetchFromAPI(env, matchesEndpoint);
-  console.log(`  📥 Fetched ${matchesData.matches.length} matches, upserting...`);
-  let matchCount = 0;
-  for (const match of matchesData.matches) {
-    matchCount++;
-    if (matchCount % 50 === 0) console.log(`    📝 Upserted ${matchCount} matches...`);
-    try {
-      await upsertMatch(env.DB, match, leagueId);
-    } catch (err) {
-      console.error(`    ❌ Failed to upsert match ${match.id} (matchday ${match.matchday}, ${match.homeTeam?.name} vs ${match.awayTeam?.name}):`, err);
-      throw err;
-    }
-  }
-  console.log(`  ✅ Matches done (${matchesData.matches.length} total)`);
-
-  // Fetch standings
-  console.log(`  📡 Fetching standings...`);
-  let standingsData;
-  try {
-    standingsData = await fetchFromAPI(env, `/competitions/${leagueCode}/standings`);
-    console.log(`  ✅ Standings fetched`);
-  } catch (err) {
-    console.error(`  ❌ Failed to fetch standings:`, err);
-    throw err;
-  }
-  if (standingsData.standings && standingsData.standings[0]?.table) {
-    const season = new Date().getFullYear();
-    const table = standingsData.standings[0].table;
-    console.log(`  📥 Upserting ${table.length} standings for season ${season}...`);
-    try {
-      await upsertStandings(env.DB, table, leagueId, season);
-    } catch (err) {
-      console.error(`    ❌ Failed to upsert standings:`, err);
-      throw err;
-    }
-    console.log(`  ✅ Standings done`);
-
-    // Compute form from match results
-    console.log(`  🔄 Computing form from match history...`);
-    try {
-      await computeAndUpdateForm(env.DB, leagueId, season);
-    } catch (err) {
-      console.error(`    ❌ Failed to compute form:`, err);
-      throw err;
-    }
-    console.log(`  ✅ Form computed`);
-  } else {
-    console.log(`  ⚠️ No standings data available`);
-  }
-
-  // Record update time
-  await recordUpdate(env.DB, leagueId);
-
-  console.log(`🏁 [${leagueCode}] Completed\n`);
+function defaultSeason() {
+  const now = new Date();
+  return now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);
 }
 
 // Cron trigger handler
@@ -402,9 +409,15 @@ export default {
     }
 
     // Manual trigger endpoint - collects today's leagues by default, or all if ?all=true, or specific league if ?league=CODE
+    // Use ?forceFull=true to force full sync (ignore last update, fetch all matches)
     if (new URL(req.url).pathname === '/collect' && req.method === 'POST') {
+      const token = env.COLLECT_TOKEN?.trim();
+      if (!token || req.headers.get('Authorization') !== `Bearer ${token}`) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
       const url = new URL(req.url);
       const collectAll = url.searchParams.get('all') === 'true';
+      const forceFull = url.searchParams.get('forceFull') === 'true';
       const specificLeague = url.searchParams.get('league')?.toUpperCase();
 
       let leaguesToCollect: typeof TARGET_LEAGUES;
@@ -424,21 +437,24 @@ export default {
 
       try {
         for (const league of leaguesToCollect) {
-          await collectLeagueData(env, league.code);
+          await collectLeagueData(env, league.code, forceFull);
         }
         return new Response(JSON.stringify({ success: true, collected: leaguesToCollect.map(l => l.code) }), { headers: { 'Content-Type': 'application/json' } });
       } catch (error) {
-        return new Response(JSON.stringify({ error: String(error) }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+        console.error('Manual collection failed:', error);
+        return Response.json({ error: 'Collection failed' }, { status: 500 });
       }
     }
 
     // API: Get all leagues with their current standings
     if (new URL(req.url).pathname === '/api/standings') {
       const url = new URL(req.url);
-      const season = url.searchParams.get('season') || new Date().getFullYear().toString();
+      const requestedSeason = getRequestedSeason(url);
+      if (requestedSeason === null) return Response.json({ error: 'Invalid season' }, { status: 400 });
 
       const leaguesResult = await env.DB.prepare(`
-        SELECT id, name, code, country, logo_url, type
+        SELECT id, name, code, country, logo_url, type,
+          (SELECT MAX(s.season) FROM standings s WHERE s.league_id = leagues.id) AS latest_season
         FROM leagues
         WHERE code IN ('PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL')
         ORDER BY
@@ -449,6 +465,7 @@ export default {
       `).all();
 
       const standingsPromises = leaguesResult.results.map(async (league: any) => {
+        const season = requestedSeason ?? league.latest_season ?? defaultSeason();
         const standingsResult = await env.DB.prepare(`
           SELECT s.position, s.played, s.won, s.draw, s.lost, s.points,
                  s.goals_for, s.goals_against, s.goal_difference, s.form,
@@ -457,9 +474,10 @@ export default {
           JOIN teams t ON t.id = s.team_id
           WHERE s.league_id = ? AND s.season = ?
           ORDER BY s.position
-        `).bind(league.id, parseInt(season)).all();
+        `).bind(league.id, season).all();
 
         return {
+          season,
           league: {
             id: league.id,
             name: league.name,
@@ -493,7 +511,7 @@ export default {
       const allStandings = await Promise.all(standingsPromises);
 
       return new Response(JSON.stringify({
-        season: parseInt(season),
+        season: requestedSeason ?? Math.max(defaultSeason(), ...allStandings.map(league => league.season)),
         leagues: allStandings
       }), { headers: { 'Content-Type': 'application/json' } });
     }
@@ -503,7 +521,8 @@ export default {
       const pathParts = new URL(req.url).pathname.split('/');
       const code = pathParts[3]; // /api/standings/{code}/matches
       const url = new URL(req.url);
-      const season = url.searchParams.get('season') || new Date().getFullYear().toString();
+      const requestedSeason = getRequestedSeason(url);
+      if (requestedSeason === null) return Response.json({ error: 'Invalid season' }, { status: 400 });
 
       const leagueResult = await env.DB.prepare(`
         SELECT id, name, code, country, logo_url, type
@@ -516,27 +535,21 @@ export default {
         });
       }
 
-      // Existing standings use the calendar year of collection. Use the snapshot
-      // date to identify the July–June season represented by the requested row.
-      const snapshot = await env.DB.prepare(`
-        SELECT MAX(updated_at) AS collected_at
-        FROM standings
-        WHERE league_id = ? AND season = ?
-      `).bind(leagueResult.id, parseInt(season)).first<{ collected_at: string | null }>();
-      const collectedAt = snapshot?.collected_at;
-      const seasonStartYear = collectedAt
-        ? Number(collectedAt.slice(0, 4)) - (Number(collectedAt.slice(5, 7)) < 7 ? 1 : 0)
-        : null;
+      const snapshot = requestedSeason === undefined
+        ? await env.DB.prepare('SELECT MAX(season) AS season FROM standings WHERE league_id = ?')
+          .bind(leagueResult.id).first<{ season: number | null }>()
+        : undefined;
+      const season = requestedSeason ?? snapshot?.season ?? defaultSeason();
 
-      const matchesResult = seasonStartYear === null ? { results: [] } : await env.DB.prepare(`
+      const matchesResult = await env.DB.prepare(`
         SELECT m.utc_date, m.matchday, m.home_team_id, m.away_team_id,
                m.home_score, m.away_score, m.winner
         FROM matches m
-        WHERE m.league_id = ? AND m.status = 'FINISHED'
+        WHERE m.league_id = ? AND m.season = ? AND m.status = 'FINISHED'
           AND m.matchday IS NOT NULL AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL
-          AND m.utc_date >= ? AND m.utc_date < ?
-        ORDER BY m.utc_date ASC
-      `).bind(leagueResult.id, `${seasonStartYear}-07-01`, `${seasonStartYear + 1}-07-01`).all<ChartMatchRow>();
+          AND (? <> 'CL' OR m.stage = 'LEAGUE_STAGE')
+        ORDER BY m.utc_date, m.id
+      `).bind(leagueResult.id, season, leagueResult.code).all<ChartMatchRow>();
 
       // Get team info for this league
       const teamsResult = await env.DB.prepare(`
@@ -544,7 +557,7 @@ export default {
         FROM teams t
         JOIN standings s ON s.team_id = t.id
         WHERE s.league_id = ? AND s.season = ?
-      `).bind(leagueResult.id, parseInt(season)).all<ChartTeamRow>();
+      `).bind(leagueResult.id, season).all<ChartTeamRow>();
 
       // Build match history per team
       const teamMatches: Record<string, ChartMatch[]> = {};
@@ -593,7 +606,7 @@ export default {
       }
 
       return new Response(JSON.stringify({
-        season: parseInt(season),
+        season,
         league: {
           id: leagueResult.id,
           name: leagueResult.name,

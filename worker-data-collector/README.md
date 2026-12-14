@@ -24,6 +24,7 @@ npm run db:migrate:local
 ### 4. Get free API key
 - Sign up at [football-data.org](https://www.football-data.org/client/register) (free tier: 10 requests/min, 100/day)
 - Set `FOOTBALL_API_KEY` in the local `.env` file. Wrangler loads it during local development.
+- To enable manual collection, also set a separate random `COLLECT_TOKEN` in the local `.env` file.
 
 ### 5. Configure wrangler.toml
 Update `database_id` in `wrangler.toml`.
@@ -31,11 +32,11 @@ Update `database_id` in `wrangler.toml`.
 ### 6. Develop locally
 ```bash
 npm run dev
-# Test manual collection: curl -X POST http://localhost:8787/collect
+
 ```
 
 ### 7. Deploy
-Set `FOOTBALL_API_KEY` as a secret in the Cloudflare Worker settings before deployment.
+Set `FOOTBALL_API_KEY` as a secret in the Cloudflare Worker settings before deployment. Set `COLLECT_TOKEN` as a separate secret only if operators need the manual collection endpoint.
 
 ```bash
 npm run db:migrate  # Apply migrations to remote D1
@@ -52,16 +53,46 @@ crons = ["0 6 * * *"]
 ## Data Collected
 - **Leagues**: Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Champions League
 - **Teams**: All teams in each league
-- **Matches**: Scheduled, live, and finished matches
+- **Matches**: Provider fixtures for the competition season
 - **Standings**: Current season standings
 
 ## API Endpoints
 - `GET /health` - Health check
-- `POST /collect` - Manual trigger for data collection
+- `GET /api/standings` - Standings, with a season on each league
+- `GET /api/standings/{code}/matches` - Chart fixtures in playing order
+- `POST /collect` - Manual collection. Requires the `COLLECT_TOKEN` bearer token.
+
+### `/collect` Parameters
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `all=true` | boolean | Collect all 8 leagues instead of just today's scheduled 3 (default: false) |
+| `league=CODE` | string | Collect only a specific league by code (e.g., `PL`, `PD`, `SA`, `BL1`, `FL1`, `DED`, `PPL`, `CL`) |
+| `forceFull=true` | boolean | Force full sync - ignore last update, fetch all matches for the league (default: false) |
+
+**Example:** Export the configured token in the calling terminal before running this command.
+
+```bash
+curl -X POST -H "Authorization: Bearer $COLLECT_TOKEN" \
+  "http://localhost:8787/collect?league=PL&forceFull=true"
+```
+
+### Season data and incremental sync
+
+The `season` query parameter is the provider's season start year. With no parameter, each league uses its latest standings season. The Champions League chart and form use league-stage fixtures.
+
+The migration infers season start years for legacy rows using July–June boundaries. The next sync fetches the complete season from the provider. Subsequent requests overlap the previous sync date by one UTC day. If fixture counts disagree with standings, the collector attempts a full refresh and only publishes when the counts agree. Each league's writes, form updates, and checkpoint are committed in one D1 batch.
+
+### Recompute form locally
+
+Pass the path to the SQLite file for the local D1 database. Apply migrations first.
+
+```bash
+node scripts/compute-form.js /path/to/local-d1.sqlite
+```
 
 ## Free Tier Limits
 - **Cloudflare D1**: 5GB storage, 5M reads/day, 100k writes/day
 - **Cloudflare Workers**: 100k requests/day, 10ms CPU time
 - **football-data.org**: 10 requests/min, 100/day (free tier)
 
-The daily cron uses ~8 leagues × 3 endpoints = 24 requests, well within limits.
+A normal sync uses four upstream requests per league. A fixture or standings refresh may add requests.
