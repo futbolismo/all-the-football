@@ -109,6 +109,7 @@ export function LeagueCard({
       const currentScrollY = window.scrollY;
       if (mobile.matches && currentScrollY !== lastScrollY) {
         scrollStartedRef.current = true;
+        setActiveMatch(null);
         schedulePreview();
       }
       lastScrollY = currentScrollY;
