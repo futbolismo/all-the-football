@@ -76,10 +76,20 @@ export function LeagueCard({
       }
 
       const previewLine = bounds.bottom + 8;
-      const topRow = previewLine < window.innerHeight
-        ? teamRows.find(row => row.getBoundingClientRect().bottom > previewLine)
-        : undefined;
-      setScrollTeamId(topRow ? Number(topRow.dataset.teamId) : null);
+      const topRowIndex = teamRows.findIndex(row => {
+        const rowBounds = row.getBoundingClientRect();
+        return rowBounds.bottom > previewLine && rowBounds.top < window.innerHeight;
+      });
+      if (topRowIndex === -1 || previewLine >= window.innerHeight) {
+        setScrollTeamId(null);
+        return;
+      }
+
+      const nextRow = teamRows[topRowIndex + 1];
+      const previewRow = nextRow && nextRow.getBoundingClientRect().top < window.innerHeight
+        ? nextRow
+        : teamRows[topRowIndex];
+      setScrollTeamId(Number(previewRow.dataset.teamId));
     }
 
     function schedulePreview() {
