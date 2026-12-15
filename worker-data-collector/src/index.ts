@@ -398,10 +398,9 @@ export default {
   async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
     console.log('Cron triggered: Starting football data collection');
 
-    const leaguesToday = getLeaguesForToday();
-    console.log(`Collecting ${leaguesToday.length} leagues today:`, leaguesToday.map(l => l.code).join(', '));
+    console.log(`Collecting all ${TARGET_LEAGUES.length} leagues:`, TARGET_LEAGUES.map(l => l.code).join(', '));
 
-    for (const league of leaguesToday) {
+    for (const league of TARGET_LEAGUES) {
       try {
         await collectLeagueData(env, league.code);
       } catch (error) {

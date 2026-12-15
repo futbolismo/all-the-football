@@ -44,7 +44,7 @@ npm run deploy
 ```
 
 ## Cron Schedule
-Runs daily at 06:00 UTC (configured in `wrangler.toml`):
+Refreshes all eight leagues daily at 06:00 UTC (configured in `wrangler.toml`):
 ```toml
 [triggers]
 crons = ["0 6 * * *"]
@@ -65,7 +65,7 @@ crons = ["0 6 * * *"]
 ### `/collect` Parameters
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `all=true` | boolean | Collect all 8 leagues instead of just today's scheduled 3 (default: false) |
+| `all=true` | boolean | Collect all 8 leagues instead of a rotating group of 3 (default: false) |
 | `league=CODE` | string | Collect only a specific league by code (e.g., `PL`, `PD`, `SA`, `BL1`, `FL1`, `DED`, `PPL`, `CL`) |
 | `forceFull=true` | boolean | Force full sync - ignore last update, fetch all matches for the league (default: false) |
 
