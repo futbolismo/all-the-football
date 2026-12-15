@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useId, useRef, useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import type { TeamMatch, LeagueMatchesResponse } from '../api';
 import { getTeamColor, getLeagueColor, getTeamPaint } from '../teamColors';
@@ -12,11 +12,19 @@ export interface HighlightTeam {
   label?: string;
 }
 
+export interface FocusedMatch {
+  teamId: number;
+  opponentId: number;
+  match?: TeamMatch;
+}
+
 interface RollingPointsChartProps {
   data: LeagueMatchesResponse | null;
   leagueCode: string;
   sharedMaxPoints?: number;
   highlightTeams?: HighlightTeam[];
+  matchup: HighlightTeam[];
+  focusedMatch: FocusedMatch | null;
   onHighlightChange?: (team: HighlightTeam | null) => void;
   onTeamSelect?: (teamId: number) => void;
 }
@@ -41,12 +49,15 @@ export function RollingPointsChart({
   leagueCode,
   sharedMaxPoints,
   highlightTeams = [],
+  matchup,
+  focusedMatch,
   onHighlightChange,
   onTeamSelect,
 }: RollingPointsChartProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const matchupGradientId = useId();
   const [dimensions, setDimensions] = useState({ width: 0, height: 0, isMobile: false });
 
   // Responsive dimensions via ResizeObserver
@@ -75,9 +86,10 @@ export function RollingPointsChart({
 
   const highlightMap = useMemo(() => {
     const map = new Map<number, HighlightTeam>();
-    highlightTeams.forEach((t, i) => map.set(t.id, { ...t, color: t.color || getHighlightColor(i) }));
+    const teams = dimensions.isMobile && focusedMatch ? matchup : highlightTeams;
+    teams.forEach((t, i) => map.set(t.id, { ...t, color: t.color || getHighlightColor(i) }));
     return map;
-  }, [highlightTeams]);
+  }, [highlightTeams, matchup, focusedMatch, dimensions.isMobile]);
 
   const processedData = useMemo((): ProcessedTeam[] => {
     if (!data) return [];
@@ -409,6 +421,28 @@ export function RollingPointsChart({
     const formChips = tooltip.select('.form-chips');
     const totalPoints = tooltip.select('.chart-tooltip-total-points');
 
+    function showMatch(point: (typeof spatialIndex)[number]) {
+      const { team, match } = point;
+      matchday.text(point.x === match.matchday
+        ? `Match ${point.x}`
+        : `Match ${point.x} · Round ${match.matchday}`);
+      venue.text(match.home ? 'Home' : 'Away');
+      homeTeam.text(match.home ? team.name : match.opponentName).classed('is-tracked', match.home);
+      awayTeam.text(match.home ? match.opponentName : team.name).classed('is-tracked', !match.home);
+      homeGoals.text(match.home ? match.gf : match.ga);
+      awayGoals.text(match.home ? match.ga : match.gf);
+      const matchIndex = team.matches.indexOf(match);
+      const form = team.matches.slice(Math.max(0, matchIndex - 4), matchIndex + 1)
+        .map(({ points }) => points === 3 ? 'W' : points === 1 ? 'D' : 'L');
+      formChips.selectAll('span')
+        .data(form)
+        .join('span')
+        .attr('class', result => `form-chip form-chip--${result}`)
+        .text(result => result);
+      totalPoints.text(`${match.cumulativePoints} pts`);
+      tooltip.style('--tooltip-accent', getTeamPaint(team.color)).classed('is-visible', true);
+    }
+
     // Invisible overlay for spatial hover detection
     const overlay = svg.selectAll<SVGRectElement, null>('.hover-overlay')
       .data([null])
@@ -425,6 +459,52 @@ export function RollingPointsChart({
     if (dimensions.isMobile) {
       overlay.on('mousemove mouseleave click', null);
       tooltip.classed('is-visible', false);
+      if (!focusedMatch?.match) return;
+
+      const { teamId, match } = focusedMatch;
+      const activePoint = spatialIndex.find(point => point.team.id === teamId && point.match === match);
+      if (!activePoint) return;
+
+      const opponentPoint = spatialIndex.find(point => point.team.id === match.opponentId
+        && point.match.opponentId === teamId && point.match.date === match.date
+        && point.match.matchday === match.matchday && point.match.home !== match.home);
+      const points = opponentPoint ? [activePoint, opponentPoint] : [activePoint];
+      const markers = g.append('g').attr('class', 'focused-match-markers');
+      if (opponentPoint) {
+        const x1 = xScale(activePoint.x);
+        const y1 = yScale(activePoint.y);
+        const x2 = xScale(opponentPoint.x);
+        const y2 = yScale(opponentPoint.y);
+        markers.append('defs')
+          .append('linearGradient')
+          .attr('id', matchupGradientId)
+          .attr('gradientUnits', 'userSpaceOnUse')
+          .attr('x1', x1)
+          .attr('y1', y1)
+          .attr('x2', x2)
+          .attr('y2', y2)
+          .selectAll('stop')
+          .data(points)
+          .join('stop')
+          .attr('offset', (_point, index) => index)
+          .attr('stop-color', point => getTeamPaint(point.team.color, 'label'));
+        markers.append('line')
+          .attr('x1', x1)
+          .attr('y1', y1)
+          .attr('x2', x2)
+          .attr('y2', y2)
+          .attr('stroke', `url(#${matchupGradientId})`)
+          .attr('stroke-width', 1.5);
+      }
+      markers.selectAll('circle')
+        .data(points)
+        .join('circle')
+        .attr('cx', point => xScale(point.x))
+        .attr('cy', point => yScale(point.y))
+        .attr('r', 3)
+        .attr('fill', '#fff')
+        .attr('stroke', point => getTeamPaint(point.team.color, 'label'))
+        .attr('stroke-width', 1.5);
       return;
     }
 
@@ -471,24 +551,7 @@ export function RollingPointsChart({
 
         if (nearest && minDist < 2.5) {
           const { team, match } = nearest;
-          matchday.text(nearest.x === match.matchday
-            ? `Match ${nearest.x}`
-            : `Match ${nearest.x} · Round ${match.matchday}`);
-          venue.text(match.home ? 'Home' : 'Away');
-          homeTeam.text(match.home ? team.name : match.opponentName).classed('is-tracked', match.home);
-          awayTeam.text(match.home ? match.opponentName : team.name).classed('is-tracked', !match.home);
-          homeGoals.text(match.home ? match.gf : match.ga);
-          awayGoals.text(match.home ? match.ga : match.gf);
-          const matchIndex = team.matches.indexOf(match);
-          const form = team.matches.slice(Math.max(0, matchIndex - 4), matchIndex + 1)
-            .map(({ points }) => points === 3 ? 'W' : points === 1 ? 'D' : 'L');
-          formChips.selectAll('span')
-            .data(form)
-            .join('span')
-            .attr('class', result => `form-chip form-chip--${result}`)
-            .text(result => result);
-          totalPoints.text(`${match.cumulativePoints} pts`);
-          tooltip.style('--tooltip-accent', getTeamPaint(team.color)).classed('is-visible', true);
+          showMatch(nearest);
 
           g.selectAll<SVGCircleElement, TeamMatch>('.match-marker')
             .attr('stroke', marker => marker === match ? 'var(--ink-primary)' : 'var(--bg-page)')
@@ -516,7 +579,7 @@ export function RollingPointsChart({
       onHighlightChange?.(null);
     }
 
-  }, [processedData, lastTick, latestMatchday, maxPoints, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex]);
+  }, [processedData, lastTick, latestMatchday, maxPoints, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex, focusedMatch, matchupGradientId]);
 
   if (!data) {
     return (

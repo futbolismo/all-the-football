@@ -373,6 +373,11 @@ body {
   cursor: pointer;
 }
 
+.table-row .standings-team-expand,
+.team-match-panel {
+  display: none;
+}
+
 .table-row:has(.standings-team-select[aria-pressed="true"]) {
   background: color-mix(in srgb, var(--bg-card), var(--ink-primary) 12%);
 }
@@ -1033,6 +1038,121 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
 }
 
 @media (max-width: 760px) {
+  .table-row .standings-team-select:not(.standings-team-expand) {
+    display: none;
+  }
+
+  .table-row .standings-team-expand,
+  .team-match-panel {
+    display: block;
+  }
+
+  .team-match-panel {
+    padding: 6px 6px 8px;
+    background: var(--team-preview-background);
+  }
+
+  .table-row:has(.standings-team-expand[aria-expanded="true"]) {
+    background: var(--team-preview-background);
+  }
+
+  .team-match-panel p {
+    margin: 4px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .team-match-strip {
+    --match-width: 106px;
+    --match-gap: 6px;
+    display: flex;
+    gap: var(--match-gap);
+    margin: 0;
+    padding: 0 0 5px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .team-match-strip::after {
+    content: "";
+    flex: 0 0 max(0px, calc(100% - 2 * var(--match-width) - 2 * var(--match-gap)));
+  }
+
+  .team-match {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    flex: 0 0 var(--match-width);
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    scroll-snap-align: start;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .team-match:first-child:not(:only-child)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc((var(--match-width) + var(--match-gap)) / 2);
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+    pointer-events: none;
+  }
+
+  .team-match[data-latest="true"] {
+    box-shadow: inset 0 0 0 1px var(--ink-secondary);
+  }
+
+  .team-match[aria-current="true"] {
+    background: color-mix(in srgb, var(--bg-card), var(--ink-primary) 10%);
+    box-shadow: inset 0 0 0 2px var(--ink-primary);
+  }
+
+  .team-match-select {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .team-match-select:focus-visible {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: -2px;
+  }
+
+  .team-match-meta {
+    color: var(--ink-secondary);
+    font-size: 10px;
+  }
+
+  .team-match-opponent {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  .team-match-score {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    align-self: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .team-match-score .form-chip {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
   .main-column:has(.league-card) {
     padding-inline: 2px;
   }

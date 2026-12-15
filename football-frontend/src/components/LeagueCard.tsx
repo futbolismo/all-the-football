@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LeagueStandings } from '../types';
 import { getZoneForPosition } from '../leagueZones';
 import { ChartCard } from './ChartCard';
 import { getTeamColor, getTeamPaint } from '../teamColors';
-import type { LeagueMatchesResponse } from '../api';
+import type { LeagueMatchesResponse, TeamMatch } from '../api';
 
 interface LeagueCardProps {
   data: LeagueStandings;
@@ -26,6 +26,15 @@ export function LeagueCard({
   const headerRef = useRef<HTMLDivElement>(null);
   const tableBodyRef = useRef<HTMLDivElement>(null);
   const scrollStartedRef = useRef(false);
+  const matchStripId = useId();
+  const [expandedTeamId, setExpandedTeamId] = useState<number | null>(null);
+  const [activeMatch, setActiveMatch] = useState<TeamMatch | number | null>(null);
+  const focusedMatch = useMemo(() => {
+    if (expandedTeamId === null || activeMatch === null) return null;
+    return typeof activeMatch === 'number'
+      ? { teamId: expandedTeamId, opponentId: activeMatch }
+      : { teamId: expandedTeamId, opponentId: activeMatch.opponentId, match: activeMatch };
+  }, [expandedTeamId, activeMatch]);
 
   const [selectedTeamIds, setSelectedTeamIds] = useState<Set<number>>(() => new Set());
 
@@ -167,6 +176,7 @@ export function LeagueCard({
           onLoadMatches={onLoadMatches}
           selectedTeamIds={selectedTeamIds}
           hoveredTeamId={previewTeamId}
+          focusedMatch={focusedMatch}
           onTeamHover={setHoveredTeamId}
           onTeamSelect={toggleTeam}
         />
@@ -189,51 +199,195 @@ export function LeagueCard({
         {tableHeader}
         {rows.map(row => {
           const zone = getZoneForPosition(data.league.code, row.position);
+          const expanded = expandedTeamId === row.team.id;
           const chips = row.form ? row.form.split('').map((f, i) =>
             <span key={`${f}-${i}`} className={`form-chip form-chip--${f}`}>{f}</span>
           ) : [];
 
           return (
-            <div
-              key={row.team.id}
-              className="table-row"
-              data-team={row.team.name.toLowerCase()}
-              data-team-id={row.team.id}
-              data-team-preview={chartReady && previewTeamId === row.team.id ? 'true' : undefined}
-              data-zone={zone}
-            >
-              <div className="col-rank">
-                <span
-                  className="rank-badge"
-                  data-zone={zone}
-                >
-                  {row.position}
-                </span>
-              </div>
-              <div className="club-cell">
-                <span className="team-name">{row.team.name}</span>
-              </div>
-              <div className="col-stat stat-cell">{row.played}</div>
-              <div className="col-stat stat-cell">{row.won}</div>
-              <div className="col-stat stat-cell">{row.draw}</div>
-              <div className="col-stat stat-cell">{row.lost}</div>
-              <div className={`col-vd vd-cell ${row.goalDifference > 0 ? 'positive' : row.goalDifference < 0 ? 'negative' : ''}`}>{row.goalDifference > 0 ? '+' : ''}{row.goalDifference}</div>
-              <div className="col-stat stat-cell pts-cell">{row.points}</div>
-              <div className="form-chips">{chips}</div>
-              {chartReady && (
+            <Fragment key={row.team.id}>
+              <div
+                className="table-row"
+                data-team={row.team.name.toLowerCase()}
+                data-team-id={row.team.id}
+                data-team-preview={chartReady && previewTeamId === row.team.id ? 'true' : undefined}
+                data-zone={zone}
+                style={{ '--team-color': getTeamPaint(getTeamColor(data.league.code, row.team.name) || '#eab308', 'stripe') } as React.CSSProperties}
+              >
+                <div className="col-rank">
+                  <span
+                    className="rank-badge"
+                    data-zone={zone}
+                  >
+                    {row.position}
+                  </span>
+                </div>
+                <div className="club-cell">
+                  <span className="team-name">{row.team.name}</span>
+                </div>
+                <div className="col-stat stat-cell">{row.played}</div>
+                <div className="col-stat stat-cell">{row.won}</div>
+                <div className="col-stat stat-cell">{row.draw}</div>
+                <div className="col-stat stat-cell">{row.lost}</div>
+                <div className={`col-vd vd-cell ${row.goalDifference > 0 ? 'positive' : row.goalDifference < 0 ? 'negative' : ''}`}>{row.goalDifference > 0 ? '+' : ''}{row.goalDifference}</div>
+                <div className="col-stat stat-cell pts-cell">{row.points}</div>
+                <div className="form-chips">{chips}</div>
+                {chartReady && (
+                  <button
+                    type="button"
+                    className="standings-team-select"
+                    aria-label={`Highlight ${row.team.name}`}
+                    aria-pressed={selectedTeamIds.has(row.team.id)}
+                    onClick={() => toggleTeam(row.team.id)}
+                  />
+                )}
                 <button
                   type="button"
-                  className="standings-team-select"
-                  aria-label={`Highlight ${row.team.name}`}
-                  aria-pressed={selectedTeamIds.has(row.team.id)}
-                  style={{ '--team-color': getTeamPaint(getTeamColor(data.league.code, row.team.name) || '#eab308', 'stripe') } as React.CSSProperties}
-                  onClick={() => toggleTeam(row.team.id)}
+                  className="standings-team-select standings-team-expand"
+                  aria-label={`Matches for ${row.team.name}`}
+                  aria-expanded={expanded}
+                  aria-controls={expanded ? matchStripId : undefined}
+                  onClick={() => {
+                    setActiveMatch(null);
+                    setExpandedTeamId(expanded ? null : row.team.id);
+                  }}
                 />
+              </div>
+              {expanded && (
+                <TeamMatchStrip id={matchStripId} teamId={row.team.id} teamName={row.team.name}
+                  matchesData={matchesData} matchesError={matchesError} onMatchChange={setActiveMatch} />
               )}
-            </div>
+            </Fragment>
           );
         })}
       </div>
     </article>
+  );
+}
+
+const fixtureDateFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+const emptyResults: TeamMatch[] = [];
+
+function TeamMatchStrip({ id, teamId, teamName, matchesData, matchesError, onMatchChange }: {
+  id: string;
+  teamId: number;
+  teamName: string;
+  matchesData?: LeagueMatchesResponse;
+  matchesError?: string;
+  onMatchChange: (match: TeamMatch | number | null) => void;
+}) {
+  const stripRef = useRef<HTMLUListElement>(null);
+  const openingMatchRef = useRef<HTMLLIElement>(null);
+  const openingScrollLeft = useRef<number | null>(null);
+  const results = matchesData?.teamMatches[teamId] ?? emptyResults;
+  const latestMatch = results.at(-1);
+  const latestMatchIndex = results.length - 1;
+  const [activeIndex, setActiveIndex] = useState(Math.max(0, latestMatchIndex));
+  const fixtures = (matchesData?.upcomingFixtures ?? [])
+    .filter(match => match.homeTeamId === teamId || match.awayTeamId === teamId);
+  const firstFixture = fixtures[0];
+  const firstOpponentId = firstFixture
+    ? (firstFixture.homeTeamId === teamId ? firstFixture.awayTeamId : firstFixture.homeTeamId)
+    : null;
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    const match = openingMatchRef.current;
+    if (!strip) return;
+
+    function openAtLatestMatch() {
+      if (!strip || strip.clientWidth === 0) return;
+      const firstMatch = strip.firstElementChild;
+      if (match && firstMatch) {
+        strip.scrollLeft = match.getBoundingClientRect().left - firstMatch.getBoundingClientRect().left;
+      }
+      openingScrollLeft.current = strip.scrollLeft;
+      setActiveIndex(Math.max(0, latestMatchIndex));
+      onMatchChange(latestMatch ?? firstOpponentId);
+    }
+
+    openAtLatestMatch();
+    const mobile = window.matchMedia('(max-width: 760px)');
+    mobile.addEventListener('change', openAtLatestMatch);
+    return () => mobile.removeEventListener('change', openAtLatestMatch);
+  }, [latestMatch, latestMatchIndex, firstOpponentId, onMatchChange]);
+
+  const matches = [
+    ...results.map(match => ({ ...match, result: match.points === 3 ? 'W' : match.points === 1 ? 'D' : 'L',
+      score: match.home ? `${match.gf}–${match.ga}` : `${match.ga}–${match.gf}` })),
+    ...fixtures.map(match => {
+      const home = match.homeTeamId === teamId;
+      return { ...match, home, opponentId: home ? match.awayTeamId : match.homeTeamId,
+        opponentName: 'Opponent', result: null, score: fixtureDateFormat.format(new Date(match.date)) };
+    }),
+  ];
+
+  function activateMatch(index: number) {
+    setActiveIndex(index);
+    onMatchChange(results[index] ?? matches[index].opponentId);
+  }
+
+  return (
+    <div id={id} className="team-match-panel" aria-label={`Matches for ${teamName}`}>
+      {matches.length > 0 ? (
+        <ul
+          ref={stripRef}
+          className="team-match-strip"
+          tabIndex={0}
+          aria-label={`Scroll through matches for ${teamName}`}
+          onScroll={event => {
+            const strip = event.currentTarget;
+            if (strip.scrollLeft === openingScrollLeft.current) return;
+            openingScrollLeft.current = null;
+            const first = strip.firstElementChild;
+            const second = first?.nextElementSibling;
+            if (!first || !second) return;
+            const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+            if (stride <= 0) return;
+            const offset = strip.scrollLeft;
+            const leadingIndex = Math.round(offset / stride);
+            const index = offset <= 1 ? 0
+              : offset < stride - 1 ? 1
+              : Math.min(matches.length - 1, leadingIndex + 1);
+            activateMatch(index);
+          }}
+        >
+          {matches.map((match, index) => {
+            const opponent = matchesData?.teams.find(team => team.id === match.opponentId);
+            return (
+              <li
+                key={`${match.date}-${match.opponentId}-${match.home}`}
+                ref={index === Math.max(0, latestMatchIndex - 1) ? openingMatchRef : undefined}
+                className="team-match"
+                data-latest={index === latestMatchIndex ? 'true' : undefined}
+                aria-current={index === activeIndex ? 'true' : undefined}
+              >
+                <span className="team-match-meta">
+                  {match.matchday != null && `MD ${match.matchday} · `}{match.home ? 'Home' : 'Away'}
+                </span>
+                <span className="team-match-opponent">{opponent?.short_name || opponent?.name || match.opponentName}</span>
+                <span className="team-match-score">
+                  {match.result && <span className={`form-chip form-chip--${match.result}`}>{match.result}</span>}
+                  {match.result ? match.score : <time dateTime={match.date}>{match.score}</time>}
+                </span>
+                <button
+                  type="button"
+                  className="team-match-select"
+                  aria-label={`Highlight match against ${opponent?.name || match.opponentName}`}
+                  onClick={() => activateMatch(index)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p>{matchesError ? 'Match data unavailable' : matchesData ? 'No matches available' : 'Loading matches…'}</p>
+      )}
+    </div>
   );
 }

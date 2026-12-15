@@ -36,6 +36,13 @@ export interface LeagueMatchesResponse {
   season: number;
   league: { id: number; name: string; code: string };
   teamMatches: Record<number, TeamMatch[]>;
+  upcomingFixtures?: Array<{
+    id: number;
+    date: string;
+    matchday: number | null;
+    homeTeamId: number;
+    awayTeamId: number;
+  }>;
   teams: Array<{ id: number; name: string; short_name: string; tla: string; crest_url: string }>;
 }
 
