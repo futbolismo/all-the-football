@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { LeagueStandings } from '../types';
 import { getZoneForPosition } from '../leagueZones';
 import { ChartCard } from './ChartCard';
-import { getTeamColor } from '../teamColors';
+import { getTeamColor, getTeamPaint } from '../teamColors';
 import type { LeagueMatchesResponse } from '../api';
 
 interface LeagueCardProps {
@@ -216,7 +216,7 @@ export function LeagueCard({
                   className="standings-team-select"
                   aria-label={`Highlight ${row.team.name}`}
                   aria-pressed={selectedTeamIds.has(row.team.id)}
-                  style={{ '--team-color': getTeamColor(data.league.code, row.team.name) || '#eab308' } as React.CSSProperties}
+                  style={{ '--team-color': getTeamPaint(getTeamColor(data.league.code, row.team.name) || '#eab308', 'stripe') } as React.CSSProperties}
                   onClick={() => toggleTeam(row.team.id)}
                 />
               )}

@@ -1,3 +1,5 @@
+import { interpolateRgb, rgb } from 'd3';
+
 // Team colors data
 const teamsColorData = {
   "premier_league": {
@@ -497,4 +499,52 @@ export function getLeagueColor(leagueCode: string): string | null {
   const leagueKey = LEAGUE_KEY_MAP[leagueCode];
   if (!leagueKey) return null;
   return teamsColorData[leagueKey]?.league_color || null;
+}
+type TeamPaint = 'label' | 'line' | 'stripe';
+const teamPaintCache = new Map<string, string>();
+
+function luminance(color: string) {
+  const { r, g, b } = rgb(color);
+  const [red, green, blue] = [r, g, b].map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function adjustContrast(color: string, background: string, toward: string, minimum: number) {
+  const backdrop = luminance(background);
+  const contrast = (value: string) => {
+    const foreground = luminance(value);
+    return (Math.max(foreground, backdrop) + 0.05) / (Math.min(foreground, backdrop) + 0.05);
+  };
+  if (contrast(color) >= minimum) return color;
+
+  const mix = interpolateRgb(color, toward);
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 10; step++) {
+    const midpoint = (low + high) / 2;
+    if (contrast(mix(midpoint)) >= minimum) high = midpoint;
+    else low = midpoint;
+  }
+  return mix(high);
+}
+
+export function getTeamPaint(color: string, usage: TeamPaint = 'label'): string {
+  const key = `${usage}:${color}`;
+  const cached = teamPaintCache.get(key);
+  if (cached) return cached;
+
+  const minimum = usage === 'label' ? 4.65 : 3.15;
+  // Stripes also sit on the selected and preview row backgrounds.
+  const lightBackground = usage === 'stripe' ? '#e2e2e2' : '#fff';
+  const darkBackground = usage === 'stripe' ? '#3c3c3c' : '#000';
+  const lightColor = usage === 'line' ? interpolateRgb(color, lightBackground)(0.6) : color;
+  const darkColor = usage === 'line' ? interpolateRgb(color, darkBackground)(0.6) : color;
+  const light = adjustContrast(lightColor, lightBackground, '#000', minimum);
+  const dark = adjustContrast(darkColor, darkBackground, '#fff', minimum);
+  const paint = `light-dark(${light}, ${dark})`;
+  teamPaintCache.set(key, paint);
+  return paint;
 }

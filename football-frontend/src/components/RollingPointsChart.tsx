@@ -1,7 +1,7 @@
 import { useEffect, useRef, useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import type { TeamMatch, LeagueMatchesResponse } from '../api';
-import { getTeamColor, getLeagueColor } from '../teamColors';
+import { getTeamColor, getLeagueColor, getTeamPaint } from '../teamColors';
 import { LEAGUE_ZONES } from '../leagueZones';
 import { getShortTeamName } from '../teamName';
 
@@ -188,8 +188,9 @@ export function RollingPointsChart({
       .attr('x2', d => xScale(d))
       .attr('y1', 0)
       .attr('y2', innerHeight)
-      .attr('stroke', 'var(--rule-card)')
-      .attr('stroke-width', 0.5);
+      .attr('stroke', 'var(--chart-grid)')
+      .attr('stroke-width', 0.5)
+      .attr('stroke-opacity', matchNumber => matchNumber % 5 === 0 ? 1 : 0.35);
 
     const pointTicks = yScale.ticks(6);
 
@@ -203,7 +204,7 @@ export function RollingPointsChart({
       .attr('x2', innerWidth)
       .attr('y1', d => yScale(d))
       .attr('y2', d => yScale(d))
-      .attr('stroke', 'var(--rule-card)')
+      .attr('stroke', 'var(--chart-grid)')
       .attr('stroke-width', 0.5);
 
     const tickLabelBaseline = 16;
@@ -259,7 +260,7 @@ export function RollingPointsChart({
         tickG.append('line')
           .attr('y1', 0)
           .attr('y2', underBadge ? 4 : 6)
-          .attr('stroke', 'var(--rule-card)')
+          .attr('stroke', 'var(--ink-muted)')
           .attr('stroke-width', 1);
         const tickLabel = tickG.append('text')
           .attr('y', tickLabelBaseline)
@@ -293,9 +294,8 @@ export function RollingPointsChart({
       .join('g')
       .attr('class', team => `team-line ${team.highlight ? 'highlighted' : ''}`)
       .attr('data-team-id', team => team.id)
-      .attr('stroke', team => team.color)
+      .style('stroke', team => getTeamPaint(team.color, team.highlight ? 'label' : 'line'))
       .attr('stroke-linecap', 'round')
-      .attr('opacity', team => team.highlight ? 1 : 0.35)
       .each(function (team) {
         const baseWidth = team.highlight ? 2.5 : 1;
         let winStreak = 0;
@@ -335,7 +335,7 @@ export function RollingPointsChart({
           .attr('cx', (_match, index) => xScale(index + 1))
           .attr('cy', d => yScale(d.cumulativePoints))
           .attr('r', 3)
-          .attr('fill', team.color)
+          .style('fill', getTeamPaint(team.color))
           .attr('stroke', 'var(--bg-page)')
           .attr('stroke-width', 2);
       });
@@ -380,7 +380,7 @@ export function RollingPointsChart({
       .attr('y', d => d.y)
       .attr('dy', '0.35em')
       .style('font', '12px var(--font-display)')
-      .style('fill', d => d.team.color)
+      .style('fill', d => getTeamPaint(d.team.color))
       .style('font-weight', '600')
       .attr('paint-order', 'stroke')
       .attr('stroke', 'var(--bg-card)')
@@ -488,7 +488,7 @@ export function RollingPointsChart({
             .attr('class', result => `form-chip form-chip--${result}`)
             .text(result => result);
           totalPoints.text(`${match.cumulativePoints} pts`);
-          tooltip.style('--tooltip-accent', team.color).classed('is-visible', true);
+          tooltip.style('--tooltip-accent', getTeamPaint(team.color)).classed('is-visible', true);
 
           g.selectAll<SVGCircleElement, TeamMatch>('.match-marker')
             .attr('stroke', marker => marker === match ? 'var(--ink-primary)' : 'var(--bg-page)')
