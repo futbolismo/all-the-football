@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LeagueStandings, StandingRow } from '../types';
+import type { LeagueStandings } from '../types';
 import { getZoneForPosition } from '../leagueZones';
 import { ChartCard } from './ChartCard';
 import { getTeamColor } from '../teamColors';
@@ -8,7 +8,6 @@ import type { LeagueMatchesResponse } from '../api';
 interface LeagueCardProps {
   data: LeagueStandings;
   isIntro?: boolean;
-  rows: StandingRow[];
   matchesData?: LeagueMatchesResponse;
   matchesError?: string;
   sharedMaxPoints?: number;
@@ -18,12 +17,12 @@ interface LeagueCardProps {
 export function LeagueCard({
   data,
   isIntro,
-  rows,
   matchesData,
   matchesError,
   sharedMaxPoints,
   onLoadMatches
 }: LeagueCardProps) {
+  const rows = data.standings;
   const headerRef = useRef<HTMLDivElement>(null);
   const tableBodyRef = useRef<HTMLDivElement>(null);
   const scrollStartedRef = useRef(false);

@@ -1,9 +1,9 @@
 import type { AllStandingsResponse, LeagueStandings } from './types';
 
-const API_BASE = '/api';
+const API_BASE = 'https://football-data-collector.littleark.workers.dev/api';
 
 export async function fetchAllStandings(season?: number): Promise<AllStandingsResponse> {
-  const url = new URL(`${API_BASE}/standings`, window.location.origin);
+  const url = new URL(`${API_BASE}/standings`);
   if (season) url.searchParams.set('season', season.toString());
 
   const res = await fetch(url.toString());
@@ -12,7 +12,7 @@ export async function fetchAllStandings(season?: number): Promise<AllStandingsRe
 }
 
 export async function fetchLeagueStandings(code: string, season?: number): Promise<LeagueStandings> {
-  const url = new URL(`${API_BASE}/standings/${code}`, window.location.origin);
+  const url = new URL(`${API_BASE}/standings/${code}`);
   if (season) url.searchParams.set('season', season.toString());
 
   const res = await fetch(url.toString());
@@ -40,7 +40,7 @@ export interface LeagueMatchesResponse {
 }
 
 export async function fetchLeagueMatches(code: string, season?: number): Promise<LeagueMatchesResponse> {
-  const url = new URL(`${API_BASE}/standings/${code}/matches`, window.location.origin);
+  const url = new URL(`${API_BASE}/standings/${code}/matches`);
   if (season) url.searchParams.set('season', season.toString());
 
   const res = await fetch(url.toString());

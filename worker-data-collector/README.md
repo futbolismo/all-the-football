@@ -80,7 +80,7 @@ curl -X POST -H "Authorization: Bearer $COLLECT_TOKEN" \
 
 The `season` query parameter is the provider's season start year. With no parameter, each league uses its latest standings season. The Champions League chart and form use league-stage fixtures.
 
-The migration infers season start years for legacy rows using July–June boundaries. The next sync fetches the complete season from the provider. Subsequent requests overlap the previous sync date by one UTC day. If fixture counts disagree with standings, the collector attempts a full refresh and only publishes when the counts agree. Each league's writes, form updates, and checkpoint are committed in one D1 batch.
+The migration infers season start years for legacy rows using July–June boundaries. The next sync fetches the complete season from the provider. Subsequent requests overlap the previous sync date by one UTC day. If fixture counts disagree with standings, the collector refreshes both feeds and only publishes when the counts agree. Manual multi-league collection continues after a league fails and returns separate `collected` and `failed` lists. See the Worker logs for per-team count differences. Each league's writes, form updates, and checkpoint are committed in one D1 batch.
 
 ### Recompute form locally
 

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..800&family=Playfair+Display:wght@800&display=swap');
 
 :root {
   --bg-page: #000;
@@ -10,7 +10,6 @@
   --ink-primary: #fafafa;
   --ink-secondary: #a3a3a3;
   --ink-muted: #71717a;
-  --ink-placeholder: #52525b;
   --ink-inverse: #0a0a0b;
   --accent-gold: #eab308;
   --team-hover-ink: var(--accent-gold);
@@ -56,7 +55,6 @@ html[data-theme="light"] {
   --team-preview-background: #f2f2f2;
   --ink-secondary: #52525b;
   --ink-muted: #71717a;
-  --ink-placeholder: #a3a3a3;
   --ink-inverse: #fafafa;
   --rule-card: #e4e4e7;
   --rule-light: #d4d4d8;
@@ -73,7 +71,6 @@ html[data-theme="dark"] {
   --ink-primary: #fafafa;
   --ink-secondary: #a3a3a3;
   --ink-muted: #71717a;
-  --ink-placeholder: #52525b;
   --ink-inverse: #0a0a0b;
   --rule-card: #27272a;
   --rule-light: #3f3f46;
@@ -94,7 +91,6 @@ html[data-theme="dark"] {
     --team-preview-background: #f2f2f2;
     --ink-secondary: #52525b;
     --ink-muted: #71717a;
-    --ink-placeholder: #a3a3a3;
     --ink-inverse: #fafafa;
     --rule-card: #e4e4e7;
     --rule-light: #d4d4d8;
@@ -139,7 +135,7 @@ body {
 
 /* Header */
 .site-header {
-  height: 84px;
+  height: 64px;
   max-width: 1520px;
   width: 100%;
   margin: 0 auto;
@@ -159,9 +155,10 @@ body {
 }
 
 .wordmark {
-  font-family: var(--font-display);
+  font-family: "Playfair Display", Georgia, serif;
   font-weight: 800;
-  font-size: 30px;
+  font-size: 42px;
+  line-height: 1.05;
   letter-spacing: -1.5px;
   color: var(--ink-primary);
   text-decoration: none;
@@ -186,65 +183,6 @@ body {
   transform: scaleX(1);
 }
 
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.search-pill {
-  width: 220px;
-  height: 36px;
-  border: 1px solid var(--rule-light);
-  border-radius: var(--radius-card);
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
-  background: var(--bg-input);
-}
-
-.search-pill:hover,
-.search-pill:focus-within {
-  border-color: var(--rule-strong);
-  box-shadow: 0 0 0 3px rgba(234,179,8,0.15);
-  background: var(--bg-card);
-}
-
-.search-pill:focus-within {
-  border-color: var(--accent-gold);
-}
-
-.search-pill svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-muted);
-  flex-shrink: 0;
-  transition: color var(--transition-fast);
-}
-
-.search-pill:focus-within svg {
-  color: var(--accent-gold);
-}
-
-.search-input {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
-  color: var(--ink-primary);
-  width: 100%;
-}
-
-.search-input::placeholder {
-  color: var(--ink-placeholder);
-  font-weight: 400;
-}
-
 /* Theme Toggle */
 .theme-toggle {
   width: 36px;
@@ -253,8 +191,8 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--ink-muted);
-  background: var(--bg-input);
-  border: 1px solid var(--rule-light);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius-tight);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -262,9 +200,7 @@ body {
 }
 
 .theme-toggle:hover {
-  border-color: var(--accent-gold);
   color: var(--accent-gold);
-  background: var(--bg-card);
   transform: rotate(15deg);
 }
 
@@ -786,26 +722,19 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
     gap: 12px;
   }
 
-  .search-pill {
-    width: 180px;
-  }
 }
 
 /* Responsive: 1024px and below */
 @media (max-width: 1024px) {
   .site-header {
-    height: 72px;
+    height: 54px;
     padding: 0 20px;
   }
 
   .wordmark {
-    font-size: 26px;
+    font-size: 36px;
   }
 
-  .search-pill {
-    width: 140px;
-    height: 32px;
-  }
 
   .main-column {
     padding: 0 20px 48px;
@@ -880,23 +809,9 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
 
   .wordmark {
     flex-shrink: 0;
-    font-size: clamp(13px, 3.65vw, 17px);
-    letter-spacing: -0.45px;
+    font-size: clamp(24px, 6.7vw, 30px);
+    letter-spacing: -0.75px;
     white-space: nowrap;
-  }
-
-  .header-right {
-    gap: 8px;
-  }
-
-  .search-pill {
-    width: 100px;
-    padding-inline: 8px;
-    gap: 6px;
-  }
-
-  .search-input {
-    min-width: 0;
   }
 
   .table-header {
@@ -1092,6 +1007,14 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
 }
 
 @media (max-width: 760px) {
+  .main-column:has(.league-card) {
+    padding-inline: 2px;
+  }
+
+  .league-card {
+    padding-inline: 0;
+  }
+
   .chart-main {
     height: clamp(160px, calc(42svh + 32px), 332px);
   }

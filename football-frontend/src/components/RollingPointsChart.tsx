@@ -248,7 +248,7 @@ export function RollingPointsChart({
       .attr('transform', `translate(0,${innerHeight})`);
 
     xAxisG.selectAll('.tick')
-      .data(matchNumbers.filter(matchNumber => matchNumber > 0 && matchNumber % 5 === 0))
+      .data(matchNumbers.filter(matchNumber => matchNumber > 0 && (matchNumber % 5 === 0 || matchNumber === lastTick)))
       .join('g')
       .attr('class', 'tick')
       .attr('transform', d => `translate(${xScale(d)}, 0)`)

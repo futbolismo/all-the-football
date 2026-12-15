@@ -262,7 +262,7 @@ function getStandingsTable(payload: {
   return table;
 }
 
-function standingsMatchFixtures(
+function getFixtureCountMismatches(
   table: ProviderStanding[],
   fixtures: Iterable<{ home: number; away: number }>,
 ) {
@@ -271,7 +271,10 @@ function standingsMatchFixtures(
     counts.set(home, (counts.get(home) ?? 0) + 1);
     counts.set(away, (counts.get(away) ?? 0) + 1);
   }
-  return table.every(row => (counts.get(row.team.id) ?? 0) === row.playedGames);
+  return table.flatMap(({ team, playedGames }) => {
+    const finished = counts.get(team.id) ?? 0;
+    return finished === playedGames ? [] : [{ teamId: team.id, standingsPlayed: playedGames, finished }];
+  });
 }
 
 async function collectLeagueData(env: Bindings, leagueCode: string, forceFull = false) {
@@ -335,16 +338,15 @@ async function collectLeagueData(env: Bindings, leagueCode: string, forceFull = 
 
   let { matches }: { matches: ProviderMatch[] } = await fetchFromAPI(env, endpoint);
   let incremental = isIncremental;
-  let finished = completedFixtures(matches, incremental);
-  if (incremental && !standingsMatchFixtures(table, finished.values())) {
+  let mismatches = getFixtureCountMismatches(table, completedFixtures(matches, incremental).values());
+  if (mismatches.length > 0) {
+    console.warn(`Retrying standings and fixtures for ${leagueCode} ${season}`, JSON.stringify(mismatches));
+    table = getStandingsTable(await fetchFromAPI(env, standingsEndpoint), leagueCode);
     ({ matches } = await fetchFromAPI(env, matchesEndpoint));
     incremental = false;
-    finished = completedFixtures(matches, false);
-  }
-  if (!standingsMatchFixtures(table, finished.values())) {
-    table = getStandingsTable(await fetchFromAPI(env, standingsEndpoint), leagueCode);
-    if (!standingsMatchFixtures(table, finished.values())) {
-      throw new Error(`Standings and finished fixtures disagree for ${leagueCode} ${season}`);
+    mismatches = getFixtureCountMismatches(table, completedFixtures(matches, false).values());
+    if (mismatches.length > 0) {
+      throw new Error(`Standings and finished fixtures disagree for ${leagueCode} ${season}: ${JSON.stringify(mismatches)}`);
     }
   }
 
@@ -381,6 +383,16 @@ function defaultSeason() {
   return now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);
 }
 
+function publicJson(data: unknown, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': status === 200 ? 'public, max-age=60, s-maxage=300' : 'no-store',
+    },
+  });
+}
+
 // Cron trigger handler
 export default {
   async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
@@ -403,8 +415,8 @@ export default {
   async fetch(req: Request, env: Bindings, ctx: ExecutionContext) {
     // Health check endpoint
     if (new URL(req.url).pathname === '/health') {
-      return new Response(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }), {
-        headers: { 'Content-Type': 'application/json' },
+      return Response.json({ status: 'ok', timestamp: new Date().toISOString() }, {
+        headers: { 'Cache-Control': 'no-store' },
       });
     }
 
@@ -435,22 +447,28 @@ export default {
         leaguesToCollect = getLeaguesForToday();
       }
 
-      try {
-        for (const league of leaguesToCollect) {
+      const collected: string[] = [];
+      const failed: string[] = [];
+      for (const league of leaguesToCollect) {
+        try {
           await collectLeagueData(env, league.code, forceFull);
+          collected.push(league.code);
+        } catch (error) {
+          failed.push(league.code);
+          console.error(`Manual collection failed for ${league.code}:`, error);
         }
-        return new Response(JSON.stringify({ success: true, collected: leaguesToCollect.map(l => l.code) }), { headers: { 'Content-Type': 'application/json' } });
-      } catch (error) {
-        console.error('Manual collection failed:', error);
-        return Response.json({ error: 'Collection failed' }, { status: 500 });
       }
+
+      return Response.json({ success: failed.length === 0, collected, failed }, {
+        status: failed.length === 0 ? 200 : collected.length > 0 ? 207 : 500,
+      });
     }
 
     // API: Get all leagues with their current standings
     if (new URL(req.url).pathname === '/api/standings') {
       const url = new URL(req.url);
       const requestedSeason = getRequestedSeason(url);
-      if (requestedSeason === null) return Response.json({ error: 'Invalid season' }, { status: 400 });
+      if (requestedSeason === null) return publicJson({ error: 'Invalid season' }, 400);
 
       const leaguesResult = await env.DB.prepare(`
         SELECT id, name, code, country, logo_url, type,
@@ -510,10 +528,10 @@ export default {
 
       const allStandings = await Promise.all(standingsPromises);
 
-      return new Response(JSON.stringify({
+      return publicJson({
         season: requestedSeason ?? Math.max(defaultSeason(), ...allStandings.map(league => league.season)),
         leagues: allStandings
-      }), { headers: { 'Content-Type': 'application/json' } });
+      });
     }
 
     // API: Get match history for all teams in a league (for rolling points chart) - MUST BE BEFORE generic /api/standings/{code}
@@ -522,7 +540,7 @@ export default {
       const code = pathParts[3]; // /api/standings/{code}/matches
       const url = new URL(req.url);
       const requestedSeason = getRequestedSeason(url);
-      if (requestedSeason === null) return Response.json({ error: 'Invalid season' }, { status: 400 });
+      if (requestedSeason === null) return publicJson({ error: 'Invalid season' }, 400);
 
       const leagueResult = await env.DB.prepare(`
         SELECT id, name, code, country, logo_url, type
@@ -530,9 +548,7 @@ export default {
       `).bind(code.toUpperCase()).first<LeagueRecord>();
 
       if (!leagueResult) {
-        return new Response(JSON.stringify({ error: 'League not found' }), {
-          status: 404, headers: { 'Content-Type': 'application/json' }
-        });
+        return publicJson({ error: 'League not found' }, 404);
       }
 
       const snapshot = requestedSeason === undefined
@@ -605,7 +621,7 @@ export default {
         });
       }
 
-      return new Response(JSON.stringify({
+      return publicJson({
         season,
         league: {
           id: leagueResult.id,
@@ -614,9 +630,11 @@ export default {
         },
         teamMatches: teamRollingPoints,
         teams: teamsResult.results,
-      }), { headers: { 'Content-Type': 'application/json' } });
+      });
     }
 
-    return new Response('Football Data Collector Worker', { status: 200 });
+    return new Response('Football Data Collector Worker', {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   },
 } satisfies ExportedHandler<Bindings>;

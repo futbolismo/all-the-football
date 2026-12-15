@@ -1,4 +1,5 @@
 .DS_Store
+football-worker-secrets.env
 
 # football-frontend
 /football-frontend/**/logs
