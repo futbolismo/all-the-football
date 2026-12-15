@@ -17,7 +17,10 @@
   --positive-ink: #72dc99;
   --negative-ink: #ff8994;
   --on-bright-fill: #101012;
-  --draw-fill: #62626c;
+  --form-win: light-dark(#287b43, #9edcae);
+  --form-draw: light-dark(#93a7c3, #9daac0);
+  --form-draw-ink: light-dark(#192637, #000);
+  --form-loss: light-dark(#76152d, #cc7492);
   --chart-grid: #55555d;
   --control-edge: #65656f;
   --scrollbar-thumb: #777780;
@@ -30,14 +33,14 @@
   --accent-purple: #a855f7;
   --accent-teal: #14b8a6;
   --accent-orange: #f97316;
-  --zone-cl: #eab308;
-  --zone-cl-qual: #f59e0b;
-  --zone-el: #ef4444;
-  --zone-el-qual: #fb7185;
-  --zone-ecl: #a855f7;
-  --zone-ecl-qual: #c084fc;
-  --zone-rel: #ef4444;
-  --zone-rel-playoff: #f97316;
+  --zone-cl: var(--form-win);
+  --zone-cl-qual: light-dark(#396555, #7dbda1);
+  --zone-el: var(--form-draw);
+  --zone-el-qual: light-dark(#acbdd4, #bac8db);
+  --zone-ecl: light-dark(#69438a, #b994d7);
+  --zone-ecl-qual: light-dark(#755790, #d0b4e8);
+  --zone-rel: var(--form-loss);
+  --zone-rel-playoff: light-dark(#994462, #df91aa);
   --rule-card: #27272a;
   --rule-light: #3f3f46;
   --rule-strong: #52525b;
@@ -434,21 +437,21 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
 }
 
 /* Zone badge styles */
-.rank-badge[data-zone="cl"] { border-color: var(--zone-cl); background-color: var(--zone-cl); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-cl); }
+.rank-badge[data-zone="cl"] { border-color: var(--zone-cl); background-color: var(--zone-cl); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-cl); }
 
-.rank-badge[data-zone="cl-qual"] { border-color: var(--zone-cl-qual); background-color: var(--zone-cl-qual); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-cl-qual); }
+.rank-badge[data-zone="cl-qual"] { border-color: var(--zone-cl-qual); background-color: var(--zone-cl-qual); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-cl-qual); }
 
-.rank-badge[data-zone="el"] { border-color: var(--zone-el); background-color: var(--zone-el); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-el); }
+.rank-badge[data-zone="el"] { border-color: var(--zone-el); background-color: var(--zone-el); color: var(--form-draw-ink); box-shadow: 0 0 16px -4px var(--zone-el); }
 
-.rank-badge[data-zone="el-qual"] { border-color: var(--zone-el-qual); background-color: var(--zone-el-qual); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-el-qual); }
+.rank-badge[data-zone="el-qual"] { border-color: var(--zone-el-qual); background-color: var(--zone-el-qual); color: var(--form-draw-ink); box-shadow: 0 0 16px -4px var(--zone-el-qual); }
 
-.rank-badge[data-zone="ecl"] { border-color: var(--zone-ecl); background-color: var(--zone-ecl); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-ecl); }
+.rank-badge[data-zone="ecl"] { border-color: var(--zone-ecl); background-color: var(--zone-ecl); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-ecl); }
 
-.rank-badge[data-zone="ecl-qual"] { border-color: var(--zone-ecl-qual); background-color: var(--zone-ecl-qual); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-ecl-qual); }
+.rank-badge[data-zone="ecl-qual"] { border-color: var(--zone-ecl-qual); background-color: var(--zone-ecl-qual); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-ecl-qual); }
 
-.rank-badge[data-zone="rel-direct"] { border-color: var(--zone-rel); background-color: var(--zone-rel); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-rel); }
+.rank-badge[data-zone="rel-direct"] { border-color: var(--zone-rel); background-color: var(--zone-rel); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-rel); }
 
-.rank-badge[data-zone="rel-playoff"] { border-color: var(--zone-rel-playoff); background-color: var(--zone-rel-playoff); color: var(--on-bright-fill); box-shadow: 0 0 16px -4px var(--zone-rel-playoff); }
+.rank-badge[data-zone="rel-playoff"] { border-color: var(--zone-rel-playoff); background-color: var(--zone-rel-playoff); color: var(--bg-page); box-shadow: 0 0 16px -4px var(--zone-rel-playoff); }
 
 .rank-badge[data-zone="mid"] { border-color: var(--rule-light); }
 
@@ -554,7 +557,7 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  color: var(--on-bright-fill);
+  color: var(--bg-page);
   line-height: 1;
   opacity: 0;
   transform: translateX(4px) scale(0.8);
@@ -562,7 +565,7 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
 }
 
 .form-chips > .form-chip:last-child {
-  outline: 1px solid var(--ink-primary);
+  box-shadow: inset 0 0 0 1px var(--ink-primary);
 }
 
 .form-chip:nth-child(1) { animation-delay: 0ms; }
@@ -575,9 +578,9 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-.form-chip--W { background-color: var(--accent-green); }
-.form-chip--D { background-color: var(--draw-fill); color: #fff; }
-.form-chip--L { background-color: var(--accent-red); }
+.form-chip--W { background-color: var(--form-win); }
+.form-chip--D { background-color: var(--form-draw); color: var(--form-draw-ink); }
+.form-chip--L { background-color: var(--form-loss); }
 
 /* Champions League Banner */
 .cl-banner {
