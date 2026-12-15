@@ -284,6 +284,8 @@ function TeamMatchStrip({ id, teamId, teamName, matchesData, matchesError, onMat
   const stripRef = useRef<HTMLUListElement>(null);
   const openingMatchRef = useRef<HTMLLIElement>(null);
   const openingScrollLeft = useRef<number | null>(null);
+  const isScrollingToTappedMatch = useRef(false);
+  const mouseDrag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const results = matchesData?.teamMatches[teamId] ?? emptyResults;
   const latestMatch = results.at(-1);
   const latestMatchIndex = results.length - 1;
@@ -332,6 +334,25 @@ function TeamMatchStrip({ id, teamId, teamName, matchesData, matchesError, onMat
     onMatchChange(results[index] ?? matches[index].opponentId);
   }
 
+  function tapMatch(index: number) {
+    const strip = stripRef.current;
+    const first = strip?.firstElementChild;
+    const second = first?.nextElementSibling;
+    if (strip && first && second) {
+      const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+      const target = index === 1 ? stride / 2 : Math.max(0, index - 1) * stride;
+      const left = Math.min(target, strip.scrollWidth - strip.clientWidth);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        strip.scrollLeft = left;
+        openingScrollLeft.current = strip.scrollLeft;
+      } else {
+        isScrollingToTappedMatch.current = Math.abs(strip.scrollLeft - left) > 1;
+        strip.scrollTo({ left, behavior: 'smooth' });
+      }
+    }
+    activateMatch(index);
+  }
+
   return (
     <div id={id} className="team-match-panel" aria-label={`Matches for ${teamName}`}>
       {matches.length > 0 ? (
@@ -340,8 +361,40 @@ function TeamMatchStrip({ id, teamId, teamName, matchesData, matchesError, onMat
           className="team-match-strip"
           tabIndex={0}
           aria-label={`Scroll through matches for ${teamName}`}
+          onPointerDown={event => {
+            isScrollingToTappedMatch.current = false;
+            mouseDrag.current = event.pointerType === 'mouse' && event.button === 0
+              ? { x: event.clientX, left: event.currentTarget.scrollLeft, moved: false }
+              : null;
+          }}
+          onPointerMove={event => {
+            const drag = mouseDrag.current;
+            if (!drag || event.pointerType !== 'mouse' || event.buttons !== 1) return;
+            const distance = event.clientX - drag.x;
+            if (!drag.moved && Math.abs(distance) < 5) return;
+            const strip = event.currentTarget;
+            if (!drag.moved) {
+              drag.moved = true;
+              strip.setPointerCapture(event.pointerId);
+              strip.dataset.dragging = 'true';
+            }
+            strip.scrollLeft = drag.left - distance;
+          }}
+          onLostPointerCapture={event => {
+            delete event.currentTarget.dataset.dragging;
+          }}
+          onClickCapture={event => {
+            if (event.detail > 0 && mouseDrag.current?.moved) {
+              event.stopPropagation();
+              mouseDrag.current = null;
+            }
+          }}
+          onWheel={() => { isScrollingToTappedMatch.current = false; }}
+          onKeyDown={() => { isScrollingToTappedMatch.current = false; }}
+          onScrollEnd={() => { isScrollingToTappedMatch.current = false; }}
           onScroll={event => {
             const strip = event.currentTarget;
+            if (isScrollingToTappedMatch.current) return;
             if (strip.scrollLeft === openingScrollLeft.current) return;
             openingScrollLeft.current = null;
             const first = strip.firstElementChild;
@@ -379,7 +432,7 @@ function TeamMatchStrip({ id, teamId, teamName, matchesData, matchesError, onMat
                   type="button"
                   className="team-match-select"
                   aria-label={`Highlight match against ${opponent?.name || match.opponentName}`}
-                  onClick={() => activateMatch(index)}
+                  onClick={() => tapMatch(index)}
                 />
               </li>
             );
