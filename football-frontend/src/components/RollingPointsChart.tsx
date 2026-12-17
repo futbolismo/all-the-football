@@ -31,6 +31,7 @@ interface RollingPointsChartProps {
 
 const DEFAULT_TEAM_COLOR = '#444';
 const MARGIN = { top: 20, right: 12, bottom: 26 };
+const MATCH_MARKER_FILL = 'light-dark(#fff, #000)';
 
 function streakLineWidth(baseWidth: number, consecutiveWins: number) {
   return baseWidth + Math.min(Math.max(0, consecutiveWins - 1), 8) * 1.25;
@@ -181,6 +182,9 @@ export function RollingPointsChart({
   const plotTop = Math.max(MARGIN.top, (availableHeight * winFraction + legendClearance) / (1 + winFraction));
   const innerHeight = Math.max(0, availableHeight - plotTop);
   const winRise = innerHeight * winFraction;
+  const markerRadius = dimensions.isMobile ? 2 : 3;
+  const markerStrokeWidth = dimensions.isMobile ? 1 : 2;
+  const legendInset = 4;
   const matchNumbers = useMemo(() => d3.range(0, lastTick + 1), [lastTick]);
 
   // Build spatial index for fast nearest-neighbor lookup
@@ -367,10 +371,10 @@ export function RollingPointsChart({
         .attr('class', 'match-marker')
         .attr('cx', (_match, index) => xScale(index + 1))
         .attr('cy', d => yScale(d.cumulativePoints))
-        .attr('r', dimensions.isMobile ? 2 : 3)
-        .attr('fill', 'light-dark(#fff, #000)')
+        .attr('r', markerRadius)
+        .attr('fill', MATCH_MARKER_FILL)
         .attr('stroke', getTeamPaint(team.color, 'label'))
-        .attr('stroke-width', dimensions.isMobile ? 1 : 2);
+        .attr('stroke-width', markerStrokeWidth);
     });
 
     // Labels for highlighted teams with collision avoidance
@@ -597,7 +601,7 @@ export function RollingPointsChart({
       onHighlightChange?.(null);
     }
 
-  }, [processedData, lastTick, latestMatchday, maxPoints, pointsCeiling, plotTop, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex, focusedMatch, matchupGradientId]);
+  }, [processedData, lastTick, latestMatchday, maxPoints, pointsCeiling, plotTop, innerWidth, innerHeight, markerRadius, markerStrokeWidth, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex, focusedMatch, matchupGradientId]);
 
   if (!data) {
     return (
@@ -625,11 +629,19 @@ export function RollingPointsChart({
         <span>Consecutive wins</span>
         {[1, 2, 3].map(wins => (
           <span key={wins} className="chart-streak-example">
-            <svg aria-hidden="true" width={winRun + 6} height={winRise + 6}>
+            <svg aria-hidden="true" width={winRun + 2 * legendInset} height={winRise + 2 * legendInset}>
               <path
-                d={roundedSegment(3, winRise + 3, winRun + 3, 3,
+                d={roundedSegment(legendInset, winRise + legendInset, winRun + legendInset, legendInset,
                   streakLineWidth(2.5, wins - 1), streakLineWidth(2.5, wins))}
                 fill="currentColor"
+              />
+              <circle
+                cx={winRun + legendInset}
+                cy={legendInset}
+                r={markerRadius}
+                fill={MATCH_MARKER_FILL}
+                stroke="currentColor"
+                strokeWidth={markerStrokeWidth}
               />
             </svg>
             {wins}
