@@ -358,22 +358,20 @@ export function RollingPointsChart({
       .filter(team => Boolean(team.highlight))
       .raise();
 
-    if (!dimensions.isMobile) {
-      highlightedTeams.forEach(team => {
-        const teamG = g.append('g').attr('class', `team-markers team-${team.id}`);
+    highlightedTeams.forEach(team => {
+      const teamG = g.append('g').attr('class', `team-markers team-${team.id}`);
 
-        teamG.selectAll('circle')
-          .data(team.matches)
-          .join('circle')
-          .attr('class', 'match-marker')
-          .attr('cx', (_match, index) => xScale(index + 1))
-          .attr('cy', d => yScale(d.cumulativePoints))
-          .attr('r', 3)
-          .style('fill', getTeamPaint(team.color))
-          .attr('stroke', 'var(--bg-page)')
-          .attr('stroke-width', 2);
-      });
-    }
+      teamG.selectAll('circle')
+        .data(team.matches)
+        .join('circle')
+        .attr('class', 'match-marker')
+        .attr('cx', (_match, index) => xScale(index + 1))
+        .attr('cy', d => yScale(d.cumulativePoints))
+        .attr('r', dimensions.isMobile ? 2 : 3)
+        .attr('fill', 'light-dark(#fff, #000)')
+        .attr('stroke', getTeamPaint(team.color, 'label'))
+        .attr('stroke-width', dimensions.isMobile ? 1 : 2);
+    });
 
     // Labels for highlighted teams with collision avoidance
     const labelData = highlightedTeams.map(team => ({
@@ -576,7 +574,6 @@ export function RollingPointsChart({
           showMatch(nearest);
 
           g.selectAll<SVGCircleElement, TeamMatch>('.match-marker')
-            .attr('stroke', marker => marker === match ? 'var(--ink-primary)' : 'var(--bg-page)')
             .attr('stroke-width', marker => marker === match ? 2.5 : 2);
           onHighlightChange?.({ id: team.id, name: team.name, color: team.color });
         } else {
@@ -595,7 +592,6 @@ export function RollingPointsChart({
 
     function clearHover() {
       g.selectAll('.match-marker')
-        .attr('stroke', 'var(--bg-page)')
         .attr('stroke-width', 2);
       tooltip.classed('is-visible', false);
       onHighlightChange?.(null);
