@@ -32,6 +32,30 @@ interface RollingPointsChartProps {
 const DEFAULT_TEAM_COLOR = '#444';
 const MARGIN = { top: 20, right: 12, bottom: 26 };
 
+function streakLineWidth(baseWidth: number, consecutiveWins: number) {
+  return baseWidth + Math.min(Math.max(0, consecutiveWins - 1), 8) * 1.25;
+}
+
+function roundedSegment(x1: number, y1: number, x2: number, y2: number, startWidth: number, endWidth: number) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (!length) return '';
+
+  const normalX = (y1 - y2) / length;
+  const normalY = (x2 - x1) / length;
+  const startRadius = startWidth / 2;
+  const endRadius = endWidth / 2;
+  const edge = (x: number, y: number, radius: number) =>
+    `${x + normalX * radius},${y + normalY * radius}`;
+
+  return [
+    `M ${edge(x1, y1, startRadius)}`,
+    `L ${edge(x2, y2, endRadius)}`,
+    `A ${endRadius},${endRadius} 0 0 0 ${edge(x2, y2, -endRadius)}`,
+    `L ${edge(x1, y1, -startRadius)}`,
+    `A ${startRadius},${startRadius} 0 0 0 ${edge(x1, y1, startRadius)} Z`,
+  ].join(' ');
+}
+
 interface ProcessedTeam {
   id: number;
   name: string;
@@ -82,7 +106,6 @@ export function RollingPointsChart({
   }, []);
 
   const innerWidth = dimensions.width - MARGIN.right;
-  const innerHeight = dimensions.height - MARGIN.top - MARGIN.bottom;
 
   const highlightMap = useMemo(() => {
     const map = new Map<number, HighlightTeam>();
@@ -150,6 +173,14 @@ export function RollingPointsChart({
   }, [processedData, sharedMaxPoints]);
 
   const lastTick = Math.max(maxMatchesPlayed, LEAGUE_ZONES[leagueCode]?.totalMatchdays ?? 0);
+  const pointsCeiling = maxPoints * 1.05;
+  const winRun = Math.max(0, innerWidth) / Math.max(1, lastTick);
+  const winFraction = 3 / pointsCeiling;
+  const legendClearance = 8;
+  const availableHeight = dimensions.height - MARGIN.bottom;
+  const plotTop = Math.max(MARGIN.top, (availableHeight * winFraction + legendClearance) / (1 + winFraction));
+  const innerHeight = Math.max(0, availableHeight - plotTop);
+  const winRise = innerHeight * winFraction;
   const matchNumbers = useMemo(() => d3.range(0, lastTick + 1), [lastTick]);
 
   // Build spatial index for fast nearest-neighbor lookup
@@ -179,7 +210,7 @@ export function RollingPointsChart({
 
     const g = svg.insert('g', '.hover-overlay')
       .attr('class', 'chart-plot')
-      .attr('transform', `translate(0,${MARGIN.top})`);
+      .attr('transform', `translate(0,${plotTop})`);
 
     // Scales
     const xScale = d3.scaleLinear()
@@ -187,7 +218,7 @@ export function RollingPointsChart({
       .range([0, innerWidth]);
 
     const yScale = d3.scaleLinear()
-      .domain([0, maxPoints * 1.05])
+      .domain([0, pointsCeiling])
       .range([innerHeight, 0]);
 
     // Grid lines for matches played
@@ -300,37 +331,28 @@ export function RollingPointsChart({
 
     const highlightedTeams = processedData.filter(team => team.highlight);
 
-    // A segment takes the streak of the result it ends at.
     g.selectAll('.team-line')
       .data(processedData)
       .join('g')
       .attr('class', team => `team-line ${team.highlight ? 'highlighted' : ''}`)
       .attr('data-team-id', team => team.id)
-      .style('stroke', team => getTeamPaint(team.color, team.highlight ? 'label' : 'line'))
-      .attr('stroke-linecap', 'round')
+      .style('fill', team => getTeamPaint(team.color, team.highlight ? 'label' : 'line'))
       .each(function (team) {
         const baseWidth = team.highlight ? 2.5 : 1;
         let winStreak = 0;
         const segments = team.matches.map((match, index) => {
           winStreak = match.points === 3 ? winStreak + 1 : 0;
-          const extraWins = Math.max(0, winStreak - 1);
-          return {
-            x1: xScale(index),
-            y1: yScale(team.matches[index - 1]?.cumulativePoints ?? 0),
-            x2: xScale(index + 1),
-            y2: yScale(match.cumulativePoints),
-            width: baseWidth + Math.min(extraWins, 8) * 1.25,
-          };
+          return roundedSegment(
+            xScale(index),
+            yScale(team.matches[index - 1]?.cumulativePoints ?? 0),
+            xScale(index + 1),
+            yScale(match.cumulativePoints),
+            streakLineWidth(baseWidth, winStreak - 1),
+            streakLineWidth(baseWidth, winStreak),
+          );
         });
 
-        d3.select(this).selectAll('line')
-          .data(segments)
-          .join('line')
-          .attr('x1', segment => segment.x1)
-          .attr('y1', segment => segment.y1)
-          .attr('x2', segment => segment.x2)
-          .attr('y2', segment => segment.y2)
-          .attr('stroke-width', segment => segment.width);
+        d3.select(this).append('path').attr('d', segments.join(' '));
       })
       // Keep muted lines from painting over solid highlighted strokes.
       .filter(team => Boolean(team.highlight))
@@ -449,7 +471,7 @@ export function RollingPointsChart({
       .join('rect')
       .attr('class', 'hover-overlay')
       .attr('x', 0)
-      .attr('y', MARGIN.top)
+      .attr('y', plotTop)
       .attr('width', innerWidth)
       .attr('height', innerHeight)
       .attr('fill', 'none')
@@ -579,7 +601,7 @@ export function RollingPointsChart({
       onHighlightChange?.(null);
     }
 
-  }, [processedData, lastTick, latestMatchday, maxPoints, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex, focusedMatch, matchupGradientId]);
+  }, [processedData, lastTick, latestMatchday, maxPoints, pointsCeiling, plotTop, innerWidth, innerHeight, highlightMap, onHighlightChange, onTeamSelect, matchNumbers, dimensions, spatialIndex, focusedMatch, matchupGradientId]);
 
   if (!data) {
     return (
@@ -603,10 +625,25 @@ export function RollingPointsChart({
         preserveAspectRatio="none"
         style={{ display: 'block', width: '100%', height: '100%' }}
       />
+      <div className="chart-streak-legend">
+        <span>Consecutive wins</span>
+        {[1, 2, 3].map(wins => (
+          <span key={wins} className="chart-streak-example">
+            <svg aria-hidden="true" width={winRun + 6} height={winRise + 6}>
+              <path
+                d={roundedSegment(3, winRise + 3, winRun + 3, 3,
+                  streakLineWidth(2.5, wins - 1), streakLineWidth(2.5, wins))}
+                fill="currentColor"
+              />
+            </svg>
+            {wins}
+          </span>
+        ))}
+      </div>
       <div
         ref={tooltipRef}
         className="chart-tooltip"
-        style={{ top: MARGIN.top, left: 28 }}
+        style={{ top: plotTop, left: 28 }}
       >
         <div className="chart-tooltip-header">
           <span className="chart-tooltip-matchday" />

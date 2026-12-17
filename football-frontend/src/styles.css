@@ -1029,6 +1029,25 @@ html[data-theme] .table-row[data-team-preview="true"]:hover {
   overflow: hidden;
 }
 
+.chart-streak-legend {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+
+.chart-streak-example {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .league-card .league-card-header {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
