@@ -627,7 +627,7 @@ export function RollingPointsChart({
       />
       <div className="chart-streak-legend">
         <span>Consecutive wins</span>
-        {[1, 2, 3].map(wins => (
+        {[1, 3, 5].map(wins => (
           <span key={wins} className="chart-streak-example">
             <svg aria-hidden="true" width={winRun + 2 * legendInset} height={winRise + 2 * legendInset}>
               <path
