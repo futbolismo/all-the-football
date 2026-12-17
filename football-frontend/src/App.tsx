@@ -7,6 +7,8 @@ import './styles.css';
 const LEAGUE_ORDER = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL'];
 
 type Theme = 'light' | 'dark';
+const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
+const THEME_OVERRIDE_KEY = 'theme-override';
 
 function App() {
   const [data, setData] = useState<AllStandingsResponse | null>(null);
@@ -14,19 +16,32 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [matchesData, setMatchesData] = useState<Record<string, LeagueMatchesResponse>>({});
   const [matchesErrors, setMatchesErrors] = useState<Record<string, string | undefined>>({});
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme') as Theme | null;
-      if (saved) return saved;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return 'dark';
+  const [themeOverride, setThemeOverride] = useState<Theme | null>(() => {
+    const saved = localStorage.getItem(THEME_OVERRIDE_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : null;
   });
+  const [systemTheme, setSystemTheme] = useState<Theme>(() =>
+    window.matchMedia(SYSTEM_THEME_QUERY).matches ? 'dark' : 'light',
+  );
+  const theme = themeOverride ?? systemTheme;
+
+  useEffect(() => {
+    const preference = window.matchMedia(SYSTEM_THEME_QUERY);
+    const syncTheme = () => setSystemTheme(preference.matches ? 'dark' : 'light');
+    preference.addEventListener('change', syncTheme);
+    syncTheme();
+    return () => preference.removeEventListener('change', syncTheme);
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
   }, [theme]);
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setThemeOverride(next);
+    localStorage.setItem(THEME_OVERRIDE_KEY, next);
+  }
 
   const loadLeagueMatches = useCallback(async (leagueCode: string, season: number) => {
     setMatchesErrors(prev => ({ ...prev, [leagueCode]: undefined }));
@@ -119,7 +134,7 @@ function App() {
         <a href="#" className="wordmark">All the Fútbol</a>
         <button
           className="theme-toggle"
-          onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+          onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
         >

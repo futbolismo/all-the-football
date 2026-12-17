@@ -362,6 +362,8 @@ export function RollingPointsChart({
       .filter(team => Boolean(team.highlight))
       .raise();
 
+    g.select('.latest-matchday').raise();
+
     highlightedTeams.forEach(team => {
       const teamG = g.append('g').attr('class', `team-markers team-${team.id}`);
 
